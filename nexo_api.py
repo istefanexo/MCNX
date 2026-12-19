@@ -308,6 +308,7 @@ class NexoApi:
             tok = cur.get("access_token") if isinstance(cur, dict) else None
             if not tok:
                 return
+            nexo_core._add_secret(tok, cur.get("refresh_token"))
             raw, variant = mcnx_skin.fetch_account_skin(tok)
             if raw:
                 mcnx_skin.save_account_skin_cache(raw)
@@ -448,7 +449,7 @@ class NexoApi:
             self._log("Conta Microsoft removida deste computador.")
             return {"ok": True, "account": _account_snapshot(), "avatar_b64": _avatar_b64(size=28)}
         except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": nexo_core._redact_text(str(exc))[:180]}
 
     def start_login(self):
         self.cancel_login()
@@ -462,7 +463,7 @@ class NexoApi:
                 pending = mcnx.auth_begin()
             except Exception as exc:
                 if not cancel.is_set() and gen == self._login_gen:
-                    self._emit("login_state", {"state": "error", "message": str(exc)[:200]})
+                    self._emit("login_state", {"state": "error", "message": nexo_core._redact_text(str(exc))[:200]})
                 return
             if cancel.is_set() or gen != self._login_gen:
                 return
@@ -474,10 +475,12 @@ class NexoApi:
                 acc = mcnx.auth_poll(pending, quiet=True, cancel_event=cancel)
             except Exception as exc:
                 if not cancel.is_set() and gen == self._login_gen:
-                    self._emit("login_state", {"state": "error", "message": str(exc)[:200]})
+                    self._emit("login_state", {"state": "error", "message": nexo_core._redact_text(str(exc))[:200]})
                 return
             if cancel.is_set() or gen != self._login_gen:
                 return
+            if isinstance(acc, dict):
+                nexo_core._add_secret(acc.get("access_token"), acc.get("refresh_token"))
             self._offline = False
             self._log("Conectado como %s." % (acc.get("name") or "?"))
             self._emit("login_state", {
@@ -935,7 +938,7 @@ class NexoApi:
                     self._log("Falha ao atualizar %s: %s" % (u.get("filename"), exc))
             return {"ok": True, "updated": n, "mods": self._collect_mods(base)}
         except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": nexo_core._redact_text(str(exc))[:180]}
 
     def export_mrpack(self, base):
         if self._window is None:
@@ -979,7 +982,7 @@ class NexoApi:
             self._log("Backup de '%s' salvo em %s." % (folder, dst.name))
             return {"ok": True, "filename": dst.name}
         except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": nexo_core._redact_text(str(exc))[:180]}
 
     def open_folder(self, kind, base=None):
         if kind == "backups":
@@ -1290,7 +1293,7 @@ class NexoApi:
             self._log("Skin carregada: %s (%dx%d)." % (p.name, skin_obj.width, skin_obj.height))
             return {"ok": True, "state": self.get_skin_state()}
         except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": nexo_core._redact_text(str(exc))[:180]}
 
     def apply_skin(self):
         raw = self._skin_cache.get("raw")
@@ -1303,6 +1306,7 @@ class NexoApi:
             tok = acc.get("access_token") if isinstance(acc, dict) else None
             if not tok:
                 return {"ok": False, "error": "Conecte sua conta Microsoft primeiro."}
+            nexo_core._add_secret(tok, acc.get("refresh_token"))
             var = self._skin_cache.get("variant") or "classic"
             mcnx_skin.upload_skin(tok, raw, var)
             mcnx_skin.save_account_skin_cache(raw)
@@ -1310,4 +1314,4 @@ class NexoApi:
             self._log("Skin aplicada na conta Microsoft!")
             return {"ok": True}
         except Exception as exc:
-            return {"ok": False, "error": str(exc)[:180]}
+            return {"ok": False, "error": nexo_core._redact_text(str(exc))[:180]}

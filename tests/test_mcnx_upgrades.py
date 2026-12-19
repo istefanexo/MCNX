@@ -275,6 +275,16 @@ class TestMcnxNetworkAndParallelClasspath(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             mcnx._require_https("http://example.com/file.jar")
 
+    def test_save_secret_json_fail_closed_on_windows_dpapi_error(self):
+        if os.name != "nt":
+            return
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / "account.json"
+            with mock.patch.object(mcnx, "_dpapi", side_effect=OSError("dpapi fail")):
+                with self.assertRaises(OSError):
+                    mcnx._save_secret_json(target, {"access_token": "secret"})
+            self.assertFalse(target.exists())
+
     def test_build_classpath_parallel_preserves_order_and_dedup(self):
         with tempfile.TemporaryDirectory() as td:
             mc_dir = Path(td)

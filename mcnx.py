@@ -172,14 +172,13 @@ def _atomic_write_bytes(path, raw, mode=0o600):
 
 def _save_secret_json(path, data, indent=None):
     """Grava JSON cifrado via DPAPI (envelope {"v":1,"dpapi":...}) de forma atomica.
-    Se o DPAPI falhar, cai para JSON em texto puro (gravacao atomica)."""
+    No Windows, falha fechado se o DPAPI nao funcionar (nunca grava token em texto puro)."""
     raw = json.dumps(data, indent=indent).encode("utf-8")
-    out = raw
-    try:
+    if os.name == "nt":
         enc = _dpapi(True, raw)
         out = json.dumps({"v": 1, "dpapi": base64.b64encode(enc).decode("ascii")}).encode("utf-8")
-    except Exception:
-        pass
+    else:
+        out = raw
     _atomic_write_bytes(path, out)
 
 
