@@ -2,9 +2,9 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-# Official project: Nexo — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
+# Official project: MCNX — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
 """
-nexo_app.py - Ponto de entrada moderno do Nexo (Edge WebView2 + pywebview).
+mcnx_app.py - Ponto de entrada moderno do MCNX (Edge WebView2 + pywebview).
 
 Mantem 100% do motor Python existente (DPAPI, Modrinth/CurseForge, SHA-512,
 scanner anti-stealer, Auto-Java Adoptium, Quick Play, Backups, .mrpack, Skin)
@@ -28,8 +28,8 @@ if str(HERE) not in sys.path:
 
 import mcnx
 import mcnx_ui_kit
-import nexo_core
-from nexo_api import NexoApi, _resource_path
+import mcnx_core
+from mcnx_api import McnxApi, _resource_path
 
 
 def _apply_dwm_to_webview_window(window, dark=True, border_hex=None):
@@ -45,7 +45,7 @@ def _apply_dwm_to_webview_window(window, dark=True, border_hex=None):
         pass
     try:
         import ctypes
-        hwnd = ctypes.windll.user32.FindWindowW(None, "Nexo")
+        hwnd = ctypes.windll.user32.FindWindowW(None, "MCNX")
         if hwnd:
             mcnx_ui_kit.apply_windows_chrome_hwnd(hwnd, border_hex=bhex, corner_pref=2, dark=bool(dark))
             return True
@@ -55,7 +55,7 @@ def _apply_dwm_to_webview_window(window, dark=True, border_hex=None):
 
 
 def _selftest():
-    """Autoteste rapido do executavel Nexo (valida modulos, assets web e pywebview)."""
+    """Autoteste rapido do executavel MCNX (valida modulos, assets web e pywebview)."""
     info = {"ok": False, "backend": "edgechromium", "has_web": False, "error": ""}
     try:
         import webview  # noqa: F401
@@ -63,7 +63,7 @@ def _selftest():
         info["has_web"] = idx.is_file()
         if not info["has_web"]:
             raise RuntimeError("web/index.html ausente no pacote")
-        api = NexoApi()
+        api = McnxApi()
         boot = api.get_bootstrap()
         info["entries_count"] = len(boot.get("entries") or [])
         info["ok"] = True
@@ -79,23 +79,23 @@ def _selftest():
 
 def main():
     if "--version" in sys.argv:
-        print("Nexo %s" % __version__)
+        print("MCNX %s" % __version__)
         return 0
     if "--dnd-selftest" in sys.argv or "--selftest" in sys.argv:
         return _selftest()
 
     try:
         import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("istefanexo.Nexo.1.0")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("istefanexo.MCNX.1.0")
     except Exception:
         pass
 
     import webview
     from webview.dom import DOMEventHandler
 
-    api = NexoApi()
+    api = McnxApi()
     index_path = _resource_path("web/index.html")
-    icon_path = _resource_path("nexo.ico")
+    icon_path = _resource_path("mcnx.ico")
 
     # Ajusta tamanho inicial para caber com folga em qualquer monitor (1366x768 ou 1080p+)
     win_w, win_h = 860, 560
@@ -110,12 +110,12 @@ def main():
     except Exception:
         pass
 
-    st = nexo_core.load_settings()
+    st = mcnx_core.load_settings()
     init_dark = st.get("theme_mode", "dark") != "light"
     init_bg = "#121215" if init_dark else "#F5F5F7"
 
     window = webview.create_window(
-        title="Nexo",
+        title="MCNX",
         url=str(index_path),
         js_api=api,
         width=win_w,

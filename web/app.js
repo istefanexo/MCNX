@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
- * Official project: Nexo — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
+ * Official project: MCNX — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
  */
 (() => {
   const I18N = {
@@ -22,12 +22,12 @@
       jvm_hint: "Auto usa ZGC no Java 21+ (menos travadinhas) e G1GC no Java 17/8.", jvm_none: "Puro",
       win_section: "Janela do jogo", screenshots: "Screenshots", fullscreen_label: "Iniciar o Minecraft em Tela Cheia",
       resolution_label: "Resolução inicial", res_default: "Padrão", general_section: "Geral",
-      lang_label: "Idioma", close_on_launch: "Fechar o Nexo ao abrir o Minecraft",
+      lang_label: "Idioma", close_on_launch: "Fechar o MCNX ao abrir o Minecraft",
       allow_pre: "Permitir mods beta/alpha sem release", vanilla_default: "Jogar sem mods (modo Vanilla)",
       pick_version: "Escolher versão", chip_all: "Todas", chip_installed: "Instaladas",
       login_title: "Entrar com Microsoft", login_starting: "Gerando código de dispositivo…",
       login_wait: "Digite este código no navegador para conectar sua conta:", copy_code: "Copiar código",
-      open_browser: "Abrir navegador", cancel: "Cancelar", drop_title: "Solte para instalar no Nexo",
+      open_browser: "Abrir navegador", cancel: "Cancelar", drop_title: "Solte para instalar no MCNX",
       disable_all: "Desativar todos", enable_all: "Ativar todos", update_btn: "Atualizar",
       export_btn: "Exportar .mrpack", open_folder: "Abrir pasta", install_btn: "Instalar",
       installed_tag: "Instalado", join_btn: "Entrar", backup_btn: "Backup", backups_btn: "Pasta backups",
@@ -37,8 +37,8 @@
       empty_packs: "Nenhuma textura em resourcepacks/. Arraste um .zip ou busque em Explorar.",
       empty_worlds: "Nenhum mundo ou servidor salvo encontrado.",
       empty_qp: "Seus mundos e servidores aparecerão aqui para entrar em 1 clique.",
-      about_section: "Sobre o Nexo",
-      about_official: "Nexo — Projeto Oficial por istefanexo",
+      about_section: "Sobre o MCNX",
+      about_official: "MCNX — Projeto Oficial por istefanexo",
       about_license: "© 2026 istefanexo · Código aberto (Apache License 2.0)",
       about_github: "GitHub @istefanexo",
       about_notice: "Livre para usar e criar derivações desde que a menção de autoria (LICENSE e NOTICE) seja preservada. Remover os créditos viola a licença e os direitos autorais.",
@@ -54,7 +54,7 @@
       ct_save: "Salvar tema",
       reduced_motion: "Reduzir animações",
       reduced_motion_hint: "Desativa transições e efeitos de movimento na interface.",
-      theme_default_name: "Nexo Padrão",
+      theme_default_name: "MCNX Padrão",
       theme_default_desc: "Apple neutro · Azul",
       theme_sakura_name: "Sakura Anime",
       theme_sakura_desc: "Cerejeira · Rosa suave",
@@ -93,12 +93,12 @@
       jvm_hint: "Auto uses ZGC on Java 21+ (fewer stutters) and G1GC on Java 17/8.", jvm_none: "Stock",
       win_section: "Game Window", screenshots: "Screenshots", fullscreen_label: "Launch Minecraft in Fullscreen",
       resolution_label: "Initial resolution", res_default: "Default", general_section: "General",
-      lang_label: "Language", close_on_launch: "Close Nexo when Minecraft launches",
+      lang_label: "Language", close_on_launch: "Close MCNX when Minecraft launches",
       allow_pre: "Allow beta/alpha mods without release", vanilla_default: "Play without mods (Vanilla mode)",
       pick_version: "Choose version", chip_all: "All", chip_installed: "Installed",
       login_title: "Sign in with Microsoft", login_starting: "Generating device code…",
       login_wait: "Enter this code in your browser to connect your account:", copy_code: "Copy code",
-      open_browser: "Open browser", cancel: "Cancel", drop_title: "Drop to install in Nexo",
+      open_browser: "Open browser", cancel: "Cancel", drop_title: "Drop to install in MCNX",
       disable_all: "Disable all", enable_all: "Enable all", update_btn: "Update",
       export_btn: "Export .mrpack", open_folder: "Open folder", install_btn: "Install",
       installed_tag: "Installed", join_btn: "Join", backup_btn: "Backup", backups_btn: "Backups folder",
@@ -108,8 +108,8 @@
       empty_packs: "No resource packs in resourcepacks/. Drop a .zip or browse Explore.",
       empty_worlds: "No saved worlds or servers found.",
       empty_qp: "Your worlds and servers will appear here for 1-click launch.",
-      about_section: "About Nexo",
-      about_official: "Nexo — Official Project by istefanexo",
+      about_section: "About MCNX",
+      about_official: "MCNX — Official Project by istefanexo",
       about_license: "© 2026 istefanexo · Open Source (Apache License 2.0)",
       about_github: "GitHub @istefanexo",
       about_notice: "Free to use and create derivatives as long as original attribution (LICENSE & NOTICE) is preserved. Removing credits violates the license and copyright.",
@@ -125,7 +125,7 @@
       ct_save: "Save theme",
       reduced_motion: "Reduce animations",
       reduced_motion_hint: "Turns off transitions and motion effects across the UI.",
-      theme_default_name: "Nexo Default",
+      theme_default_name: "MCNX Default",
       theme_default_desc: "Apple neutral · Blue",
       theme_sakura_name: "Sakura Anime",
       theme_sakura_desc: "Cherry blossom · Pink",
@@ -200,7 +200,7 @@
       if (k) el.textContent = tr(k);
     });
     const titles = { play: tr("nav_play"), content: tr("nav_content"), explore: tr("nav_explore"), skin: tr("nav_skin"), settings: tr("nav_settings") };
-    $("topbar-title").textContent = titles[S.view] || "Nexo";
+    $("topbar-title").textContent = titles[S.view] || "MCNX";
     renderPlayHero();
     renderAccountUI();
     renderSettingsUI();
@@ -212,7 +212,7 @@
     document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
     const titles = { play: tr("nav_play"), content: tr("nav_content"), explore: tr("nav_explore"), skin: tr("nav_skin"), settings: tr("nav_settings") };
-    $("topbar-title").textContent = titles[name] || "Nexo";
+    $("topbar-title").textContent = titles[name] || "MCNX";
     if (name === "content") refreshContent();
     if (name === "skin") refreshSkin();
     if (name === "settings") renderSettingsUI();
@@ -974,7 +974,7 @@
   }
 
   // ---- EVENTOS DO PYTHON ----
-  window.__nexoEvent = (evt) => {
+  window.__mcnxEvent = (evt) => {
     if (!evt || !evt.type) return;
     const d = evt.data || {};
     if (evt.type === "log") {

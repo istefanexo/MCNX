@@ -2,12 +2,12 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-# Official project: Nexo — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
+# Official project: MCNX — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
 """
-nexo_api.py - Ponte backend Python <-> WebView2 (pywebview) do Nexo.
+mcnx_api.py - Ponte backend Python <-> WebView2 (pywebview) do MCNX.
 
 Reutiliza 100% do motor existente (mcnx, mcnx_mods, mcnx_cf, mcnx_scan,
-mcnx_skin, mcnx_v3, mcnx_ui_kit e helpers puros de nexo_core) sem expor
+mcnx_skin, mcnx_v3, mcnx_ui_kit e helpers puros de mcnx_core) sem expor
 tokens ou segredos ao frontend JS.
 """
 
@@ -28,7 +28,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import mcnx
-import nexo_core
+import mcnx_core
 import mcnx_mods
 import mcnx_cf
 import mcnx_scan
@@ -140,7 +140,7 @@ def _avatar_b64(raw_override=None, size=28):
         return ""
 
 
-class NexoApi:
+class McnxApi:
     """API exposta para window.pywebview.api no frontend WebView2."""
 
     def __init__(self):
@@ -168,12 +168,12 @@ class NexoApi:
             return
         try:
             data = json.dumps({"type": event_name, "data": payload}, ensure_ascii=False)
-            win.evaluate_js("window.__nexoEvent && window.__nexoEvent(%s);" % data)
+            win.evaluate_js("window.__mcnxEvent && window.__mcnxEvent(%s);" % data)
         except Exception:
             pass
 
     def _log(self, msg):
-        line = nexo_core._redact_text(str(msg))
+        line = mcnx_core._redact_text(str(msg))
         with self._lock:
             self._logs.append(line)
             if len(self._logs) > 600:
@@ -227,7 +227,7 @@ class NexoApi:
         return True
 
     def open_url(self, url):
-        if nexo_core._url_allowed(url, ALLOWED_EXTERNAL_HOSTS):
+        if mcnx_core._url_allowed(url, ALLOWED_EXTERNAL_HOSTS):
             try:
                 webbrowser.open(str(url))
                 return True
@@ -239,15 +239,15 @@ class NexoApi:
     # Bootstrap & Versoes
     # ------------------------------------------------------------------ #
     def _build_entries_local(self):
-        cached = nexo_core._read_versions_cache()
+        cached = mcnx_core._read_versions_cache()
         if cached:
-            entries = nexo_core.build_entries(manifest_ids=cached)
+            entries = mcnx_core.build_entries(manifest_ids=cached)
         else:
-            entries = nexo_core.build_entries(include_manifest=False)
+            entries = mcnx_core.build_entries(include_manifest=False)
         self._entries = entries
         installed_bases = {e["base"] for e in entries if e["installed"]}
-        raiz = nexo_core.detect_root_version(installed_bases)
-        st = nexo_core.load_settings()
+        raiz = mcnx_core.detect_root_version(installed_bases)
+        st = mcnx_core.load_settings()
         last_v = st.get("last_version") or ""
         if not self._selected_base or not any(e["base"] == self._selected_base for e in entries):
             if last_v and any(e["base"] == last_v for e in entries):
@@ -259,13 +259,13 @@ class NexoApi:
         return entries
 
     def _enrich_entries(self, entries):
-        st_mods = nexo_core.load_state()
+        st_mods = mcnx_core.load_state()
         cur_root = st_mods.get("current") or ""
-        root_n = len(nexo_core.root_jars())
+        root_n = len(mcnx_core.root_jars())
         out = []
         for e in entries:
             base = e["base"]
-            n_mods = root_n if cur_root == base else len(nexo_core.archive_jars(base))
+            n_mods = root_n if cur_root == base else len(mcnx_core.archive_jars(base))
             v_jar = (MC_DIR / "versions" / base / (base + ".jar")).exists()
             out.append({
                 "base": base,
@@ -278,7 +278,7 @@ class NexoApi:
         return out
 
     def get_bootstrap(self):
-        st = dict(nexo_core.load_settings())
+        st = dict(mcnx_core.load_settings())
         entries = self._enrich_entries(self._build_entries_local())
         acc = _account_snapshot()
         worlds = mcnx_v3.list_worlds(MC_DIR)[:6]
@@ -286,16 +286,16 @@ class NexoApi:
         # Dispara atualizacao silenciosa do manifesto e avatar da conta em background
         threading.Thread(target=self._bg_manifest, daemon=True).start()
         threading.Thread(target=self._bg_sync_avatar, daemon=True).start()
-        self._log("Nexo pronto. %d versões listadas." % len(entries))
+        self._log("MCNX pronto. %d versões listadas." % len(entries))
         return {
             "app_version": getattr(mcnx, "LAUNCHER_VERSION", "1.0.0"),
             "portable": bool(getattr(mcnx, "IS_PORTABLE", False)),
             "settings": st,
-            "max_ram_gb": int(nexo_core._total_ram_gb()),
+            "max_ram_gb": int(mcnx_core._total_ram_gb()),
             "offline": bool(self._offline),
             "account": acc,
             "avatar_b64": _avatar_b64(size=28),
-            "logo_b64": _read_b64_asset("nexo_header.png"),
+            "logo_b64": _read_b64_asset("mcnx_header.png"),
             "entries": entries,
             "selected_base": self._selected_base,
             "quick_worlds": [{"folder": w["folder"], "name": w["name"], "date": w["date"], "size": w["size_text"]} for w in worlds],
@@ -305,9 +305,9 @@ class NexoApi:
 
     def _bg_manifest(self):
         try:
-            ids = nexo_core._fetch_manifest_ids()
+            ids = mcnx_core._fetch_manifest_ids()
             if ids:
-                entries = nexo_core.build_entries(manifest_ids=ids)
+                entries = mcnx_core.build_entries(manifest_ids=ids)
                 self._entries = entries
                 self._emit("manifest_updated", {"entries": self._enrich_entries(entries)})
         except Exception:
@@ -324,7 +324,7 @@ class NexoApi:
             tok = cur.get("access_token") if isinstance(cur, dict) else None
             if not tok:
                 return
-            nexo_core._add_secret(tok, cur.get("refresh_token"))
+            mcnx_core._add_secret(tok, cur.get("refresh_token"))
             raw, variant = mcnx_skin.fetch_account_skin(tok)
             if raw:
                 mcnx_skin.save_account_skin_cache(raw)
@@ -339,22 +339,22 @@ class NexoApi:
             pass
 
     def select_version(self, base):
-        if nexo_core._is_safe_version(base):
+        if mcnx_core._is_safe_version(base):
             self._selected_base = base
-            st = nexo_core.load_settings()
+            st = mcnx_core.load_settings()
             st["last_version"] = base
-            nexo_core.save_settings()
+            mcnx_core.save_settings()
         return {"selected_base": self._selected_base}
 
     # ------------------------------------------------------------------ #
     # Configuracoes & Conta Microsoft
     # ------------------------------------------------------------------ #
     def update_setting(self, key, value):
-        st = nexo_core.load_settings()
+        st = mcnx_core.load_settings()
         if key == "lang" and value in ("pt", "en"):
             st["lang"] = value
         elif key == "memory_gb":
-            st["memory_gb"] = max(2, min(int(nexo_core._total_ram_gb()), int(value)))
+            st["memory_gb"] = max(2, min(int(mcnx_core._total_ram_gb()), int(value)))
         elif key in ("close_on_launch", "allow_pre", "vanilla_mode", "fullscreen", "reduced_motion"):
             st[key] = bool(value)
         elif key == "jvm_profile" and value in ("auto", "zgc", "g1gc", "none"):
@@ -366,13 +366,13 @@ class NexoApi:
         elif key == "theme_preset":
             v = str(value or "default").lower()
             custom_ids = {"custom:" + t["id"] for t in (st.get("custom_themes") or [])}
-            if v in nexo_core._BUILTIN_THEMES or v in custom_ids:
+            if v in mcnx_core._BUILTIN_THEMES or v in custom_ids:
                 st["theme_preset"] = v
             else:
                 return {"ok": False}
         else:
             return {"ok": False}
-        nexo_core.save_settings()
+        mcnx_core.save_settings()
         self._log("Configuração %s = %s." % (key, st[key]))
         return {"ok": True, "settings": dict(st)}
 
@@ -388,13 +388,13 @@ class NexoApi:
         accent = str(payload.get("accent") or "").strip().lower()
         bg = str(payload.get("bg") or "").strip().lower()
         surface = str(payload.get("surface") or "").strip().lower()
-        if not all(nexo_core._HEX_COLOR_RE.match(c) for c in (accent, bg, surface)):
+        if not all(mcnx_core._HEX_COLOR_RE.match(c) for c in (accent, bg, surface)):
             return {"ok": False, "error": "Cores inválidas."}
         raw_id = str(payload.get("id") or "").strip().lower()
-        if not raw_id or not nexo_core._THEME_ID_RE.match(raw_id):
+        if not raw_id or not mcnx_core._THEME_ID_RE.match(raw_id):
             slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:18] or "tema"
             raw_id = "%s-%s" % (slug, os.urandom(2).hex())
-        st = nexo_core.load_settings()
+        st = mcnx_core.load_settings()
         themes = list(st.get("custom_themes") or [])
         item = {"id": raw_id, "name": name, "mode": mode, "accent": accent, "bg": bg, "surface": surface}
         replaced = False
@@ -407,21 +407,21 @@ class NexoApi:
             if len(themes) >= 12:
                 return {"ok": False, "error": "Limite de 12 temas personalizados atingido."}
             themes.append(item)
-        st["custom_themes"] = nexo_core._sanitize_custom_themes(themes)
+        st["custom_themes"] = mcnx_core._sanitize_custom_themes(themes)
         st["theme_preset"] = "custom:" + raw_id
         st["theme_mode"] = mode
-        nexo_core.save_settings()
+        mcnx_core.save_settings()
         self._log("Tema personalizado salvo: %s." % name)
         return {"ok": True, "settings": dict(st), "theme": item}
 
     def delete_custom_theme(self, theme_id):
         tid = str(theme_id or "").strip().lower()
-        st = nexo_core.load_settings()
+        st = mcnx_core.load_settings()
         themes = [t for t in (st.get("custom_themes") or []) if t.get("id") != tid]
         st["custom_themes"] = themes
         if st.get("theme_preset") == "custom:" + tid:
             st["theme_preset"] = "default"
-        nexo_core.save_settings()
+        mcnx_core.save_settings()
         self._log("Tema personalizado removido: %s." % tid)
         return {"ok": True, "settings": dict(st)}
 
@@ -430,7 +430,7 @@ class NexoApi:
         if not self._window:
             return False
         bhex = str(border_hex or ("#2F2F36" if dark else "#D0D0D8"))
-        if not nexo_core._HEX_COLOR_RE.match(bhex):
+        if not mcnx_core._HEX_COLOR_RE.match(bhex):
             bhex = "#2F2F36" if dark else "#D0D0D8"
         try:
             native = getattr(self._window, "native", None)
@@ -465,7 +465,7 @@ class NexoApi:
             self._log("Conta Microsoft removida deste computador.")
             return {"ok": True, "account": _account_snapshot(), "avatar_b64": _avatar_b64(size=28)}
         except Exception as exc:
-            return {"ok": False, "error": nexo_core._redact_text(str(exc))[:180]}
+            return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:180]}
 
     def start_login(self):
         self.cancel_login()
@@ -479,7 +479,7 @@ class NexoApi:
                 pending = mcnx.auth_begin()
             except Exception as exc:
                 if not cancel.is_set() and gen == self._login_gen:
-                    self._emit("login_state", {"state": "error", "message": nexo_core._redact_text(str(exc))[:200]})
+                    self._emit("login_state", {"state": "error", "message": mcnx_core._redact_text(str(exc))[:200]})
                 return
             if cancel.is_set() or gen != self._login_gen:
                 return
@@ -491,12 +491,12 @@ class NexoApi:
                 acc = mcnx.auth_poll(pending, quiet=True, cancel_event=cancel)
             except Exception as exc:
                 if not cancel.is_set() and gen == self._login_gen:
-                    self._emit("login_state", {"state": "error", "message": nexo_core._redact_text(str(exc))[:200]})
+                    self._emit("login_state", {"state": "error", "message": mcnx_core._redact_text(str(exc))[:200]})
                 return
             if cancel.is_set() or gen != self._login_gen:
                 return
             if isinstance(acc, dict):
-                nexo_core._add_secret(acc.get("access_token"), acc.get("refresh_token"))
+                mcnx_core._add_secret(acc.get("access_token"), acc.get("refresh_token"))
             self._offline = False
             self._log("Conectado como %s." % (acc.get("name") or "?"))
             self._emit("login_state", {
@@ -525,12 +525,12 @@ class NexoApi:
     def play(self, base, quick_play=None):
         if self._busy:
             return {"ok": False, "error": "busy"}
-        if not nexo_core._is_safe_version(base):
+        if not mcnx_core._is_safe_version(base):
             return {"ok": False, "error": "versao invalida"}
         self._selected_base = base
-        st = nexo_core.load_settings()
+        st = mcnx_core.load_settings()
         st["last_version"] = base
-        nexo_core.save_settings()
+        mcnx_core.save_settings()
         snap = {
             "offline": bool(self._offline),
             "memory_gb": int(st["memory_gb"]),
@@ -560,7 +560,7 @@ class NexoApi:
             self._log("Falha ao obter conta Microsoft (%s)." % type(exc).__name__)
             acc = None
         if isinstance(acc, dict) and acc.get("access_token"):
-            nexo_core._add_secret(acc.get("access_token"), acc.get("refresh_token"))
+            mcnx_core._add_secret(acc.get("access_token"), acc.get("refresh_token"))
             try:
                 if float(acc.get("expires_at") or 0) > time.time() + 60:
                     self._log("Conta: %s" % acc.get("name"))
@@ -608,7 +608,7 @@ class NexoApi:
                     options["quick_play_server"] = str(qp["target"])
 
             account, warn_offline = self._pick_account(snap)
-            nexo_core.ensure_vanilla_json(version, self._log)
+            mcnx_core.ensure_vanilla_json(version, self._log)
             vanilla_only = bool(snap["vanilla_mode"])
             vanilla_jar = MC_DIR / "versions" / version / (version + ".jar")
 
@@ -625,7 +625,7 @@ class NexoApi:
                     n_ast = mcnx.ensure_assets(MC_DIR, vchain, quiet=True, progress_cb=_ast_prog)
                     self._log("Base %s pronta (%d recursos baixados)." % (version, n_ast))
                 self._progress("indeterminate", 0.0, "Preparando Fabric…" if pt else "Preparing Fabric…", stage="fabric")
-                fabric_id = nexo_core.find_fabric_profile(version)
+                fabric_id = mcnx_core.find_fabric_profile(version)
                 if not fabric_id:
                     try:
                         fabric_id = mcnx_mods.install_fabric(version)
@@ -657,7 +657,7 @@ class NexoApi:
             installed_bases = {e["base"] for e in self._entries if e["installed"]}
             installed_bases.add(version)
             if fabric_id:
-                slugs = nexo_core.mods_set_slugs(self._log)
+                slugs = mcnx_core.mods_set_slugs(self._log)
                 archive = ARCHIVE_ROOT / version
                 self._log("Verificando %d mods para %s (Modrinth, SHA-512)..." % (len(slugs), version))
                 downloaded = []
@@ -665,7 +665,7 @@ class NexoApi:
                 done_n = 0
                 ap = snap["allow_pre"]
                 with ThreadPoolExecutor(max_workers=4) as pool:
-                    futs = {pool.submit(nexo_core.download_mod_for_version, s, version, archive, self._log, ap): s for s in slugs}
+                    futs = {pool.submit(mcnx_core.download_mod_for_version, s, version, archive, self._log, ap): s for s in slugs}
                     for fut in as_completed(futs):
                         slug = futs[fut]
                         done_n += 1
@@ -681,9 +681,9 @@ class NexoApi:
                             self._log("  %s: pulado (%s)" % (slug, exc))
 
                 # Inclui mods manuais da versao
-                st_m = nexo_core.load_state()
+                st_m = mcnx_core.load_state()
                 for mn in (st_m.get("manual_mods") or {}).get(version, []) or []:
-                    if not nexo_core._is_safe_jar_name(mn):
+                    if not mcnx_core._is_safe_jar_name(mn):
                         continue
                     cands = [archive / mn]
                     if st_m.get("current") == version:
@@ -691,7 +691,7 @@ class NexoApi:
                     for mp in cands:
                         if mp.is_file() and mp.name not in {p.name for p in downloaded}:
                             try:
-                                nexo_core._scan_jar_or_raise(mp, mp.name, self._log, "manual " + mp.name)
+                                mcnx_core._scan_jar_or_raise(mp, mp.name, self._log, "manual " + mp.name)
                                 downloaded.append(mp)
                                 downloaded_by_slug.setdefault(Path(mn).stem, mp)
                             except Exception:
@@ -700,7 +700,7 @@ class NexoApi:
 
                 if downloaded_by_slug:
                     self._progress("indeterminate", 0.0, "Resolvendo conflitos…" if pt else "Resolving conflicts…", stage="mods")
-                    downloaded_by_slug, ok_res = nexo_core.resolve_conflicts(
+                    downloaded_by_slug, ok_res = mcnx_core.resolve_conflicts(
                         downloaded_by_slug, slugs, version, archive, self._log, allow_pre=ap
                     )
                     if not ok_res:
@@ -708,15 +708,15 @@ class NexoApi:
                                            else "Mod conflicts could not be resolved automatically.")
                     downloaded = list(downloaded_by_slug.values())
 
-                nexo_core.prepare_mods(version, self._log, installed_bases, only_files=downloaded or None)
-                problems = nexo_core.check_root_before_launch(version, self._log)
+                mcnx_core.prepare_mods(version, self._log, installed_bases, only_files=downloaded or None)
+                problems = mcnx_core.check_root_before_launch(version, self._log)
                 if problems:
                     raise RuntimeError("Conflito de mods detectado antes de abrir — veja Detalhes." if pt
                                        else "Mod conflict detected before launch — check Details.")
 
             # Abrir Minecraft
             self._progress("indeterminate", 0.0, "Abrindo Minecraft…" if pt else "Opening Minecraft…", stage="launch")
-            proc, log_path = nexo_core.launch_process(final_id, dict(account), options, "gui-launch")
+            proc, log_path = mcnx_core.launch_process(final_id, dict(account), options, "gui-launch")
             self._log("Minecraft %s iniciado%s." % (version, " (Fabric)" if fabric_id else " (Vanilla)"))
             deadline = time.time() + 1.0
             rc = None
@@ -745,7 +745,7 @@ class NexoApi:
         except Exception as exc:
             self._log("ERRO: %s" % exc)
             self._log(traceback.format_exc())
-            self._emit("play_error", {"message": nexo_core._redact_text(str(exc))[:220]})
+            self._emit("play_error", {"message": mcnx_core._redact_text(str(exc))[:220]})
             self._progress("hidden", 0.0, "")
         finally:
             self._set_busy(False)
@@ -753,7 +753,7 @@ class NexoApi:
     def copy_error(self):
         with self._lock:
             raw = "\n".join(self._logs)
-        summary = mcnx_v3.build_support_summary(raw, MC_DIR, redact_fn=nexo_core._redact_text)
+        summary = mcnx_v3.build_support_summary(raw, MC_DIR, redact_fn=mcnx_core._redact_text)
         try:
             no_win = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
             subprocess.run(["clip"], input=summary.encode("utf-16le"), check=True, creationflags=no_win)
@@ -765,22 +765,22 @@ class NexoApi:
     # Excluir versao
     # ------------------------------------------------------------------ #
     def delete_version(self, base):
-        if self._busy or not nexo_core._is_safe_version(base):
+        if self._busy or not mcnx_core._is_safe_version(base):
             return {"ok": False, "error": "Versão inválida ou operação em andamento."}
         if _javaw_running():
             return {"ok": False, "error": "Feche o Minecraft antes de excluir."}
         vroot = MC_DIR / "versions"
         targets = []
         vdir = vroot / base
-        if vdir.is_dir() and nexo_core._is_within(vdir, vroot):
+        if vdir.is_dir() and mcnx_core._is_within(vdir, vroot):
             targets.append(vdir)
         if vroot.is_dir():
             for d in vroot.iterdir():
                 if d.is_dir() and (d.name.startswith("fabric-loader-") or d.name.startswith("iris-fabric-loader-")):
-                    if d.name.rsplit("-", 1)[-1] == base and nexo_core._is_within(d, vroot):
+                    if d.name.rsplit("-", 1)[-1] == base and mcnx_core._is_within(d, vroot):
                         targets.append(d)
         arch = ARCHIVE_ROOT / base
-        if arch.is_dir() and nexo_core._is_within(arch, ARCHIVE_ROOT):
+        if arch.is_dir() and mcnx_core._is_within(arch, ARCHIVE_ROOT):
             targets.append(arch)
         if not targets:
             return {"ok": False, "error": "Versão não está instalada."}
@@ -794,23 +794,23 @@ class NexoApi:
     # Conteudo: Mods, Shaders, Texturas, Mundos & Backups
     # ------------------------------------------------------------------ #
     def _collect_mods(self, base):
-        if not nexo_core._is_safe_version(base):
+        if not mcnx_core._is_safe_version(base):
             return []
-        st = nexo_core.load_state()
+        st = mcnx_core.load_state()
         manual_set = set((st.get("manual_mods") or {}).get(base, []) or [])
         is_current = (st.get("current") == base)
         dirs = []
         if is_current and MODS_ROOT.is_dir():
             dirs.append(MODS_ROOT)
         arch = ARCHIVE_ROOT / base
-        if arch.is_dir() and nexo_core._is_within(arch, ARCHIVE_ROOT):
+        if arch.is_dir() and mcnx_core._is_within(arch, ARCHIVE_ROOT):
             dirs.append(arch)
 
         by_key = {}
         for d in dirs:
             try:
                 for p in sorted(d.iterdir(), key=lambda x: x.name.lower()):
-                    if not p.is_file() or nexo_core._is_symlink_or_reparse(p):
+                    if not p.is_file() or mcnx_core._is_symlink_or_reparse(p):
                         continue
                     nm = p.name
                     if nm.lower().endswith(".jar"):
@@ -819,7 +819,7 @@ class NexoApi:
                         enabled, base_jar = False, nm[:-len(".disabled")]
                     else:
                         continue
-                    if not nexo_core._is_safe_jar_name(base_jar):
+                    if not mcnx_core._is_safe_jar_name(base_jar):
                         continue
                     key = base_jar.lower()
                     if key in by_key:
@@ -829,7 +829,7 @@ class NexoApi:
                         continue
                     display, ver = Path(base_jar).stem, ""
                     try:
-                        meta = nexo_core._jar_meta(p)
+                        meta = mcnx_core._jar_meta(p)
                         if isinstance(meta, dict):
                             display = str(meta.get("name") or meta.get("id") or display)
                             ver = str(meta.get("version") or "")
@@ -882,7 +882,7 @@ class NexoApi:
                 dst = p.with_name(p.name + ".disabled")
             else:
                 continue
-            if nexo_core._is_within(dst, MODS_ROOT) or nexo_core._is_within(dst, ARCHIVE_ROOT):
+            if mcnx_core._is_within(dst, MODS_ROOT) or mcnx_core._is_within(dst, ARCHIVE_ROOT):
                 os.replace(str(p), str(dst))
                 changed = True
         if changed:
@@ -907,7 +907,7 @@ class NexoApi:
                     dst = p.with_name(p.name + ".disabled")
                 else:
                     continue
-                if nexo_core._is_within(dst, MODS_ROOT) or nexo_core._is_within(dst, ARCHIVE_ROOT):
+                if mcnx_core._is_within(dst, MODS_ROOT) or mcnx_core._is_within(dst, ARCHIVE_ROOT):
                     os.replace(str(p), str(dst))
                     n += 1
         self._log("%d mod(s) %s em %s." % (n, "ativados" if enabled else "desativados", base))
@@ -922,14 +922,14 @@ class NexoApi:
             return {"ok": False}
         for ps in target["paths"]:
             p = Path(ps)
-            if p.is_file() and (nexo_core._is_within(p, MODS_ROOT) or nexo_core._is_within(p, ARCHIVE_ROOT)):
+            if p.is_file() and (mcnx_core._is_within(p, MODS_ROOT) or mcnx_core._is_within(p, ARCHIVE_ROOT)):
                 p.unlink()
-        st = nexo_core.load_state()
+        st = mcnx_core.load_state()
         mm = st.get("manual_mods") or {}
         if isinstance(mm.get(base), list) and target["base_jar"] in mm[base]:
             mm[base] = [x for x in mm[base] if x != target["base_jar"]]
             st["manual_mods"] = mm
-            nexo_core.save_state(st)
+            mcnx_core.save_state(st)
         self._log("Mod removido: %s." % target["display"])
         return {"ok": True, "mods": self._collect_mods(base)}
 
@@ -940,7 +940,7 @@ class NexoApi:
         jar_paths = [Path(m["paths"][0]) for m in mods]
         if not jar_paths:
             return {"ok": True, "updated": 0}
-        allow_pre = bool(nexo_core.load_settings().get("allow_pre"))
+        allow_pre = bool(mcnx_core.load_settings().get("allow_pre"))
         try:
             upds = mcnx_v3.check_mod_updates(jar_paths, base, allow_pre=allow_pre)
             if not upds:
@@ -950,7 +950,7 @@ class NexoApi:
             for u in upds:
                 try:
                     mcnx_v3.apply_mod_update(
-                        u, scan_fn=lambda raw, fn: nexo_core._scan_jar_or_raise(raw, fn, self._log, "update " + fn)
+                        u, scan_fn=lambda raw, fn: mcnx_core._scan_jar_or_raise(raw, fn, self._log, "update " + fn)
                     )
                     n += 1
                     self._log("Atualizado: %s -> %s" % (u["filename"], u["new_version"]))
@@ -958,7 +958,7 @@ class NexoApi:
                     self._log("Falha ao atualizar %s: %s" % (u.get("filename"), exc))
             return {"ok": True, "updated": n, "mods": self._collect_mods(base)}
         except Exception as exc:
-            return {"ok": False, "error": nexo_core._redact_text(str(exc))[:180]}
+            return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:180]}
 
     def export_mrpack(self, base):
         if self._window is None:
@@ -969,7 +969,7 @@ class NexoApi:
             return {"ok": False, "error": "Nenhum mod ativo para exportar."}
         res = self._window.create_file_dialog(
             webview.FileDialog.SAVE,
-            save_filename="nexo-%s.mrpack" % base,
+            save_filename="mcnx-%s.mrpack" % base,
             file_types=("Modrinth Modpack (*.mrpack)",),
         )
         if not res:
@@ -1002,7 +1002,7 @@ class NexoApi:
             self._log("Backup de '%s' salvo em %s." % (folder, dst.name))
             return {"ok": True, "filename": dst.name}
         except Exception as exc:
-            return {"ok": False, "error": nexo_core._redact_text(str(exc))[:180]}
+            return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:180]}
 
     def open_folder(self, kind, base=None):
         if kind == "backups":
@@ -1015,11 +1015,11 @@ class NexoApi:
             target = MC_DIR / "resourcepacks"
         elif kind == "screenshots":
             target = MC_DIR / "screenshots"
-        elif kind == "version_mods" and base and nexo_core._is_safe_version(base):
+        elif kind == "version_mods" and base and mcnx_core._is_safe_version(base):
             target = ARCHIVE_ROOT / base if (ARCHIVE_ROOT / base).is_dir() else MODS_ROOT
         else:
             target = MODS_ROOT
-        return bool(nexo_core._open_folder(target))
+        return bool(mcnx_core._open_folder(target))
 
     # ------------------------------------------------------------------ #
     # Instalar arquivos (.jar / .zip / .mrpack) via dialogo ou Drag & Drop
@@ -1045,7 +1045,7 @@ class NexoApi:
             return {"ok": False, "error": "Nenhum arquivo."}
         installed_msgs = []
         errors = []
-        archive = ARCHIVE_ROOT / base if nexo_core._is_safe_version(base) else None
+        archive = ARCHIVE_ROOT / base if mcnx_core._is_safe_version(base) else None
 
         for p_str in paths:
             p = Path(p_str)
@@ -1061,9 +1061,9 @@ class NexoApi:
                         continue
                     res = mcnx_v3.install_mrpack(
                         p, archive, log=self._log,
-                        scan_fn=lambda raw, fn: nexo_core._scan_jar_or_raise(raw, fn, self._log, "mrpack " + fn),
+                        scan_fn=lambda raw, fn: mcnx_core._scan_jar_or_raise(raw, fn, self._log, "mrpack " + fn),
                     )
-                    st_m = nexo_core.load_state()
+                    st_m = mcnx_core.load_state()
                     mm = st_m.get("manual_mods") or {}
                     lst = list(mm.get(base) or [])
                     for jp in res["installed_jars"]:
@@ -1071,25 +1071,25 @@ class NexoApi:
                             lst.append(jp.name)
                     mm[base] = lst
                     st_m["manual_mods"] = mm
-                    nexo_core.save_state(st_m)
+                    mcnx_core.save_state(st_m)
                     installed_msgs.append("Modpack %s (%d mods)" % (res["name"], len(res["installed_jars"])))
                 elif low.endswith(".jar"):
                     if archive is None:
                         errors.append("Selecione uma versão primeiro.")
                         continue
-                    if not nexo_core._is_safe_jar_name(p.name):
+                    if not mcnx_core._is_safe_jar_name(p.name):
                         errors.append("Nome inválido: %s" % p.name)
                         continue
                     raw = p.read_bytes()
-                    meta = nexo_core._meta_from_bytes(raw)
+                    meta = mcnx_core._meta_from_bytes(raw)
                     if not meta:
                         errors.append("%s não é um mod Fabric válido." % p.name)
                         continue
-                    nexo_core._scan_jar_or_raise(raw, p.name, self._log, "drop " + p.name)
+                    mcnx_core._scan_jar_or_raise(raw, p.name, self._log, "drop " + p.name)
                     archive.mkdir(parents=True, exist_ok=True)
                     dst = archive / p.name
                     mcnx._atomic_write_bytes(dst, raw)
-                    st_m = nexo_core.load_state()
+                    st_m = mcnx_core.load_state()
                     if st_m.get("current") == base and MODS_ROOT.is_dir():
                         mcnx._atomic_write_bytes(MODS_ROOT / p.name, raw)
                     mm = st_m.get("manual_mods") or {}
@@ -1098,7 +1098,7 @@ class NexoApi:
                         lst.append(p.name)
                     mm[base] = lst
                     st_m["manual_mods"] = mm
-                    nexo_core.save_state(st_m)
+                    mcnx_core.save_state(st_m)
                     installed_msgs.append(str(meta.get("name") or p.name))
                     self._log("Mod instalado: %s" % p.name)
                 else:
@@ -1124,7 +1124,7 @@ class NexoApi:
                 facets = [["project_type:" + project_type]]
                 if project_type == "mod":
                     facets.append(["categories:fabric"])
-                if base and nexo_core._is_safe_version(base):
+                if base and mcnx_core._is_safe_version(base):
                     facets.append(["versions:" + base])
                 params = urllib.parse.urlencode({
                     "query": q, "limit": "14", "facets": json.dumps(facets),
@@ -1178,7 +1178,7 @@ class NexoApi:
             return {"ok": False, "error": "Item inválido."}
         ptype = hit.get("project_type") or "mod"
         src = hit.get("source") or "modrinth"
-        allow_pre = bool(nexo_core.load_settings().get("allow_pre"))
+        allow_pre = bool(mcnx_core.load_settings().get("allow_pre"))
         try:
             if ptype in ("shader", "resourcepack") and src == "modrinth":
                 slug = hit.get("slug") or hit.get("id")
@@ -1206,13 +1206,13 @@ class NexoApi:
                 return {"ok": True, "filename": fname}
 
             # Mod Fabric (Modrinth ou CurseForge)
-            if not nexo_core._is_safe_version(base):
+            if not mcnx_core._is_safe_version(base):
                 return {"ok": False, "error": "Selecione uma versão primeiro."}
             archive = ARCHIVE_ROOT / base
             archive.mkdir(parents=True, exist_ok=True)
             if src == "modrinth":
                 slug = hit.get("slug") or hit.get("id")
-                dest = nexo_core.download_mod_for_version(slug, base, archive, self._log, allow_pre=allow_pre)
+                dest = mcnx_core.download_mod_for_version(slug, base, archive, self._log, allow_pre=allow_pre)
                 if not dest:
                     return {"ok": False, "error": "Sem build Fabric compatível para %s." % base}
                 dest = Path(dest)
@@ -1225,11 +1225,11 @@ class NexoApi:
                 raw = mcnx.http(pf["url"], as_json=False, timeout=180)
                 mcnx_cf.verify_file(finfo, raw)
                 fname = Path(str(pf["filename"])).name
-                nexo_core._scan_jar_or_raise(raw, fname, self._log, "cf " + fname)
+                mcnx_core._scan_jar_or_raise(raw, fname, self._log, "cf " + fname)
                 dest = archive / fname
                 mcnx._atomic_write_bytes(dest, raw)
 
-            st_m = nexo_core.load_state()
+            st_m = mcnx_core.load_state()
             if st_m.get("current") == base and MODS_ROOT.is_dir() and dest.is_file():
                 shutil.copy2(str(dest), str(MODS_ROOT / dest.name))
             mm = st_m.get("manual_mods") or {}
@@ -1238,7 +1238,7 @@ class NexoApi:
                 lst.append(dest.name)
             mm[base] = lst
             st_m["manual_mods"] = mm
-            nexo_core.save_state(st_m)
+            mcnx_core.save_state(st_m)
             self._emit("content_changed", {"base": base})
             return {"ok": True, "filename": dest.name}
         except Exception as exc:
@@ -1313,7 +1313,7 @@ class NexoApi:
             self._log("Skin carregada: %s (%dx%d)." % (p.name, skin_obj.width, skin_obj.height))
             return {"ok": True, "state": self.get_skin_state()}
         except Exception as exc:
-            return {"ok": False, "error": nexo_core._redact_text(str(exc))[:180]}
+            return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:180]}
 
     def apply_skin(self):
         raw = self._skin_cache.get("raw")
@@ -1326,7 +1326,7 @@ class NexoApi:
             tok = acc.get("access_token") if isinstance(acc, dict) else None
             if not tok:
                 return {"ok": False, "error": "Conecte sua conta Microsoft primeiro."}
-            nexo_core._add_secret(tok, acc.get("refresh_token"))
+            mcnx_core._add_secret(tok, acc.get("refresh_token"))
             var = self._skin_cache.get("variant") or "classic"
             mcnx_skin.upload_skin(tok, raw, var)
             mcnx_skin.save_account_skin_cache(raw)
@@ -1334,4 +1334,4 @@ class NexoApi:
             self._log("Skin aplicada na conta Microsoft!")
             return {"ok": True}
         except Exception as exc:
-            return {"ok": False, "error": nexo_core._redact_text(str(exc))[:180]}
+            return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:180]}

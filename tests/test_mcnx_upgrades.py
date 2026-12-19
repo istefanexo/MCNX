@@ -17,7 +17,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import mcnx
-import nexo_core
+import mcnx_core
 import mcnx_skin
 import mcnx_ui_kit
 import mcnx_v3
@@ -119,8 +119,8 @@ class TestJvmTuningAndAssets(unittest.TestCase):
             self.assertEqual(len(downloaded), 1)
             self.assertEqual(downloaded[0][1], h_miss)
 
-    def test_nexo_icons_exist(self):
-        for fname in ("nexo.ico", "nexo.png", "nexo_header.png"):
+    def test_mcnx_icons_exist(self):
+        for fname in ("mcnx.ico", "mcnx.png", "mcnx_header.png"):
             p = ROOT / fname
             self.assertTrue(p.is_file() and p.stat().st_size > 500, f"Icone ausente: {fname}")
 
@@ -225,7 +225,7 @@ class TestV3Features(unittest.TestCase):
 
     def test_support_summary_redacts_tokens(self):
         txt = "erro --accessToken secret1234567890 ok"
-        s = mcnx_v3.build_support_summary(txt, redact_fn=nexo_core._redact_text)
+        s = mcnx_v3.build_support_summary(txt, redact_fn=mcnx_core._redact_text)
         self.assertNotIn("secret1234567890", s)
         self.assertIn("***", s)
 
@@ -233,16 +233,16 @@ class TestV3Features(unittest.TestCase):
         good = {"id": "neon-1", "name": "Neon", "mode": "dark", "accent": "#a855f7", "bg": "#111118", "surface": "#1c1c28"}
         bad_hex = {"id": "bad1", "name": "Bad", "mode": "dark", "accent": "javascript:alert(1)", "bg": "#111118", "surface": "#1c1c28"}
         bad_id = {"id": "../evil", "name": "Evil", "mode": "dark", "accent": "#ffffff", "bg": "#000000", "surface": "#111111"}
-        clean = nexo_core._sanitize_custom_themes([good, bad_hex, bad_id])
+        clean = mcnx_core._sanitize_custom_themes([good, bad_hex, bad_id])
         self.assertEqual(len(clean), 1)
         self.assertEqual(clean[0]["id"], "neon-1")
 
-        import nexo_api
+        import mcnx_api
         with tempfile.TemporaryDirectory() as td:
             sf = Path(td) / "gui-settings.json"
-            with mock.patch.object(nexo_core, "SETTINGS_FILE", sf), \
-                 mock.patch.object(nexo_core, "_settings_cache", None):
-                api = nexo_api.NexoApi()
+            with mock.patch.object(mcnx_core, "SETTINGS_FILE", sf), \
+                 mock.patch.object(mcnx_core, "_settings_cache", None):
+                api = mcnx_api.McnxApi()
                 r1 = api.update_setting("theme_mode", "light")
                 self.assertTrue(r1["ok"])
                 self.assertEqual(r1["settings"]["theme_mode"], "light")
@@ -288,15 +288,15 @@ class TestMcnxNetworkAndParallelClasspath(unittest.TestCase):
     def test_portable_mode_detection(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
-            fake_exe = d / "Nexo.exe"
+            fake_exe = d / "MCNX.exe"
             fake_exe.write_bytes(b"")
             with mock.patch.dict(os.environ, {}, clear=False), \
                  mock.patch.object(mcnx.sys, "frozen", True, create=True), \
                  mock.patch.object(mcnx.sys, "executable", str(fake_exe)):
                 os.environ.pop("MCNX_HOME", None)
                 self.assertIsNone(mcnx._detect_portable_root())
-                (d / "nexo-portable.flag").write_text("portable=1", encoding="utf-8")
-                self.assertEqual(mcnx._detect_portable_root(), d / "Nexo-Data")
+                (d / "mcnx-portable.flag").write_text("portable=1", encoding="utf-8")
+                self.assertEqual(mcnx._detect_portable_root(), d / "MCNX-Data")
 
     def test_build_classpath_parallel_preserves_order_and_dedup(self):
         with tempfile.TemporaryDirectory() as td:

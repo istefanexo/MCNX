@@ -1,9 +1,9 @@
-# Nexo (MCNX Mini) — Minecraft: Java Edition sem launcher
+# MCNX — Minecraft: Java Edition sem launcher
 
-**Nexo** é um inicializador leve e alternativo para **Minecraft: Java Edition** no Windows. Ele abre o jogo direto pelo Java (`javaw`), sem passar pelo launcher oficial, e cuida de login Microsoft, mods de otimização (Fabric), modo Vanilla puro, gerenciador visual de mods, busca/instalação no Modrinth e CurseForge, tuning automático de JVM (ZGC/G1GC), download paralelo de bibliotecas e assets, shaders, memória, idioma e skin do jogador.
+**MCNX** é um inicializador leve e alternativo para **Minecraft: Java Edition** no Windows. Ele abre o jogo direto pelo Java (`javaw`), sem passar pelo launcher oficial, e cuida de login Microsoft, mods de otimização (Fabric), modo Vanilla puro, gerenciador visual de mods, busca/instalação no Modrinth e CurseForge, tuning automático de JVM (ZGC/G1GC), download paralelo de bibliotecas e assets, shaders, temas (Claro/Escuro + personalizados), memória, idioma e skin do jogador.
 
-- **Interface:** app moderno em **Edge WebView2 (`pywebview`)** com layout estilo macOS Sequoia (barra lateral fixa, 5 seções — Jogar, Conteúdo, Explorar, Skin e Ajustes —, janela 860×560 redimensionável com DWM nativo no Windows 11, animações suaves 60 FPS, avatar da skin no rodapé da sidebar, arrastar-e-soltar nativo e suporte PT-BR/EN).
-- **Executável:** `Nexo.exe` / `MCNX-Mini.exe` (arquivo único, ~10,7 MB, não precisa de Python instalado; usa o Edge WebView2 nativo do Windows 10/11).
+- **Interface:** app moderno em **Edge WebView2 (`pywebview`)** com layout estilo macOS Sequoia (barra lateral fixa, 5 seções — Jogar, Conteúdo, Explorar, Skin e Configurações —, janela 860×560 redimensionável com DWM nativo no Windows 11, temas claro/escuro/personalizados, avatar da skin no rodapé da sidebar, arrastar-e-soltar nativo e suporte PT-BR/EN).
+- **Distribuição oficial:** instalador Windows (`MCNX-Setup-1.0.0.exe`) e versão portátil (`MCNX-Portable-1.0.0.zip`), executável único de ~10,7 MB sem precisar de Python instalado (usa o Edge WebView2 nativo do Windows 10/11).
 - **Código:** Python 3 (`pywebview` + frontend HTML/CSS/JS em `web/`); pool HTTPS keep-alive com gzip, cache em disco do Modrinth e downloads paralelos de bibliotecas e assets na biblioteca padrão.
 
 ---
@@ -34,7 +34,7 @@
 
 ## Como usar (resumo)
 
-1. Abra **`MCNX-Mini.exe`**.
+1. Instale pelo **`MCNX-Setup-1.0.0.exe`** (ou extraia o **`MCNX-Portable-1.0.0.zip`**) e abra o **`MCNX`**.
 2. Selecione a **versão** desejada na lista e clique em **Jogar**.
 3. Para conta online: **Microsoft** (canto superior) → **Entrar com Microsoft** → abra o link, digite o código exibido e aguarde. Sem conta, o jogo usa o modo offline.
 4. Para mods: **Buscar mods** (Modrinth/CurseForge) ou arraste um `.jar` para a janela.
@@ -46,10 +46,10 @@
 ## Como funciona por dentro
 
 ```
-Nexo.exe / MCNX-Mini.exe  (PyInstaller, onefile/windowed)
-├── nexo_app.py       shell nativo Edge WebView2 (pywebview), DWM Windows 11 e Drag & Drop nativo
+MCNX.exe  (PyInstaller, onefile/windowed)
+├── mcnx_app.py       shell nativo Edge WebView2 (pywebview), DWM Windows 11 e Drag & Drop nativo
 ├── web/              interface moderna estilo macOS (index.html, style.css, app.js)
-├── nexo_api.py       ponte Python↔JS segura (zero tokens no JS, threads + eventos reativos)
+├── mcnx_api.py       ponte Python↔JS segura (zero tokens no JS, threads + eventos reativos)
 └── motor Python
     ├── mcnx.py       HTTP keep-alive/gzip, conta Microsoft/DPAPI, classpath/assets paralelos, plano de launch
     ├── mcnx_v3.py    Auto-Java Temurin, Shaders/Packs, Quick Play, Backups, Batch Update, .mrpack
@@ -57,7 +57,7 @@ Nexo.exe / MCNX-Mini.exe  (PyInstaller, onefile/windowed)
     ├── mcnx_cf.py    CurseForge: busca, arquivos, SHA-1/MD5 e dependências
     ├── mcnx_scan.py  verificação local heurística dos jars (anti-stealer/cookie-grabber)
     ├── mcnx_skin.py  PNG de skin, prévia 2D frente/costas, avatar e upload para a conta
-    └── nexo_core.py  lógica pura de configurações, mods por versão, conflitos, segurança e launch
+    └── mcnx_core.py  lógica pura de configurações, mods por versão, conflitos, segurança e launch
 ```
 
 - **Arquivos do jogo:** usa a pasta padrão `%APPDATA%\.minecraft` (versões, bibliotecas, assets, saves). Versões Fabric são perfis próprios em `versions/fabric-loader-...`.
@@ -89,13 +89,14 @@ Nexo.exe / MCNX-Mini.exe  (PyInstaller, onefile/windowed)
 
 | Arquivo | Função |
 |---|---|
-| `Nexo.exe` / `MCNX-Mini.exe` | Executáveis finais idênticos com a interface moderna Edge WebView2 (~10,7 MB). |
+| `MCNX.exe` | Executável oficial com a interface moderna Edge WebView2 (~10,7 MB). |
 | `LICENSE` / `NOTICE` | Licença **Apache 2.0** e aviso obrigatório de atribuição de autoria (`istefanexo`). |
-| `Nexo.spec` | Receita de build do PyInstaller para o Nexo WebView2 (`web/`, `nexo.ico`, `nexo_header.png`, `pywebview`). |
-| `nexo_app.py` | Shell nativo Edge WebView2 (janela 860×560 redimensionável, DWM Windows 11, drag-and-drop nativo, `--selftest`). |
-| `nexo_api.py` | Ponte Python↔JS segura (`NexoApi`) que expõe todo o motor para a interface web sem vazar tokens. |
+| `MCNX.spec` | Receita portátil de build do PyInstaller (`web/`, `mcnx.ico`, `mcnx_header.png`, `LICENSE`, `NOTICE`). |
+| `installer/` | Script Inno Setup (`MCNX.iss`), metadados Windows (`version_info.txt`) e automação de release (`build_release.ps1`). |
+| `mcnx_app.py` | Shell nativo Edge WebView2 (janela 860×560 redimensionável, DWM Windows 11, drag-and-drop nativo, `--selftest`). |
+| `mcnx_api.py` | Ponte Python↔JS segura (`McnxApi`) que expõe todo o motor para a interface web sem vazar tokens. |
 | `web/` | Frontend HTML5/CSS3/JS puro (`index.html`, `style.css`, `app.js`) estilo macOS Sequoia. |
-| `nexo_core.py` | Lógica pura (sem Tkinter): configurações, mods por versão (`Mods Ver/`), conflitos, segurança e launch. |
+| `mcnx_core.py` | Lógica pura (sem Tkinter): configurações, temas, mods por versão (`Mods Ver/`), conflitos, segurança e launch. |
 | `mcnx.py` | Motor: HTTP HTTPS com limites, conta Microsoft (device code, refresh, DPAPI), plano de launch, classpath, nativas, utilitários de versão. |
 | `mcnx_mods.py` | Modrinth e mods: verificação de projeto/arquivo, Fabric, manifesto, otimização, shaders, resolução de conflitos. |
 | `mcnx_cf.py` | Cliente CurseForge (API oficial via `MCNX_CF_API_KEY` ou espelho `api.curse.tools`), validação de projetos/arquivos e normalização de versões. |
@@ -104,7 +105,7 @@ Nexo.exe / MCNX-Mini.exe  (PyInstaller, onefile/windowed)
 | `mcnx_ui_kit.py` | Acabamento nativo Windows 11 (DPI/DWM para HWND) e diagnóstico automático de crash. |
 | `mcnx_v3.py` | Motor v3: Auto-Java Adoptium/Temurin, Shaders & Resource Packs, Quick Play (saves + servers.dat NBT), Backups de mundos, atualizador de mods em lote e importar/exportar `.mrpack`. |
 | `tests/` | Suíte automatizada de regressão (pool HTTPS/gzip, download paralelo, skin frente/costas, i18n, DWM e diagnóstico de crash). |
-| `make_icon.py` | Gera os ícones próprios do Nexo (`nexo.ico`, `nexo.png`, `nexo_header.png`). |
+| `make_icon.py` | Gera os ícones próprios do MCNX (`mcnx.ico`, `mcnx.png`, `mcnx_header.png`). |
 | `_archive_backups/` | Backups arquivados de versões antigas e da interface Tkinter legada (`legacy_tkinter/`). |
 
 ---
@@ -115,29 +116,29 @@ Nexo.exe / MCNX-Mini.exe  (PyInstaller, onefile/windowed)
 - **Para rodar do código:** Python 3.8+ (desenvolvido no 3.12):
   ```powershell
   pip install -r requirements.txt
-  python nexo_app.py
+  python mcnx_app.py
   ```
-- **Para gerar a release v1.0 completa (Instalador `Nexo-Setup-1.0.0.exe` + `Nexo-Portable-1.0.0.zip` + `SHA256SUMS.txt`):**
+- **Para gerar a release v1.0 completa (Instalador `MCNX-Setup-1.0.0.exe` + `MCNX-Portable-1.0.0.zip` + `SHA256SUMS.txt`):**
   ```powershell
   .\installer\build_release.ps1
   ```
 - **Para gerar apenas o executável:**
   ```powershell
   pip install pyinstaller
-  python -m PyInstaller --noconfirm --clean Nexo.spec
-  copy dist\Nexo.exe Nexo.exe
+  python -m PyInstaller --noconfirm --clean MCNX.spec
+  copy dist\MCNX.exe MCNX.exe
   ```
-- **Modo Portátil:** basta manter um arquivo `nexo-portable.flag` (ou uma pasta `Nexo-Data/`) ao lado de `Nexo.exe` — todas as configurações, conta (cifrada por DPAPI), caches e logs passam a ser salvos localmente em `./Nexo-Data/`.
-- **Selftest:** `Nexo.exe --selftest` grava `logs/dnd-selftest.json` validando WebView2, assets e versões.
+- **Modo Portátil:** basta manter um arquivo `mcnx-portable.flag` (ou uma pasta `MCNX-Data/`) ao lado de `MCNX.exe` — todas as configurações, conta (cifrada por DPAPI), caches e logs passam a ser salvos localmente em `./MCNX-Data/`.
+- **Selftest:** `MCNX.exe --selftest` grava `logs/dnd-selftest.json` validando WebView2, assets e versões.
 
 ---
 
 ## Licença, Projeto Oficial e Direitos Autorais
 
-- **Projeto Oficial:** Este é o repositório oficial do **Nexo**, criado por **[@istefanexo](https://github.com/istefanexo)**.
+- **Projeto Oficial:** Este é o repositório oficial do **MCNX**, criado por **[@istefanexo](https://github.com/istefanexo)**.
 - **Código Aberto ([Apache License 2.0](LICENSE)):** Você tem total liberdade para usar, estudar, modificar e criar sua própria versão ou fork deste projeto (em código-fonte ou compilado).
 - **Atribuição obrigatória (`NOTICE`):** Conforme a **Seção 4 da Apache License 2.0**, toda cópia, fork, obra derivada ou redistribuição (incluindo binários) **deve manter o arquivo `LICENSE`, o arquivo `NOTICE` e os avisos de copyright/autoria creditando `istefanexo` (`https://github.com/istefanexo`)**. Remover, ocultar ou omitir os créditos de autoria viola a licença e os direitos autorais do autor.
-- **Marca oficial:** Derivações devem indicar claramente que foram modificadas e não podem se apresentar como a distribuição oficial do **Nexo**.
+- **Marca oficial:** Derivações devem indicar claramente que foram modificadas e não podem se apresentar como a distribuição oficial do **MCNX**.
 
 ---
 

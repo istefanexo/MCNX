@@ -2,15 +2,15 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-# Official project: Nexo — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
+# Official project: MCNX — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
 """
-make_icon.py - Gera o icone proprio do Nexo (estilo squircle Apple macOS Dark
+make_icon.py - Gera o icone proprio do MCNX (estilo squircle Apple macOS Dark
 com cubo isometrico de vidro/aluminio + Apple Blue #0A84FF).
 
 Renderiza em 1024x1024 (supersampling 4x) e exporta:
-  - minecraft.ico e nexo.ico (256, 128, 64, 48, 32, 16)
-  - minecraft.png e nexo.png (256x256)
-  - nexo_header_b64 (opcional via funcao para uso direto no app)
+  - mcnx.ico (256, 128, 64, 48, 32, 16)
+  - mcnx.png (256x256)
+  - mcnx_header.png (28x28 para o cabecalho do app)
 """
 
 import argparse
@@ -80,8 +80,8 @@ def _linear_face(size, poly, p_start, p_end, c_start, c_end):
     return layer
 
 
-def render_nexo_icon(size=1024):
-    """Renderiza o icone Nexo em alta resolucao (RGBA transparente fora do squircle)."""
+def render_mcnx_icon(size=1024):
+    """Renderiza o icone MCNX em alta resolucao (RGBA transparente fora do squircle)."""
     S = int(size)
     margin = int(round(S * 0.065))
 
@@ -142,7 +142,7 @@ def render_nexo_icon(size=1024):
     ring_layer.paste(ring_grad, (0, 0), ring_grad_alpha)
     body_clipped = Image.alpha_composite(body_clipped, ring_layer)
 
-    # 4. Cubo isometrico geometrico (simbolo proprio do Nexo)
+    # 4. Cubo isometrico geometrico (simbolo proprio do MCNX)
     cx = S * 0.50
     cy = S * 0.505
     R = S * 0.285  # raio do hexagono do cubo
@@ -192,7 +192,7 @@ def render_nexo_icon(size=1024):
     body_clipped = Image.alpha_composite(body_clipped, face_right)
     body_clipped = Image.alpha_composite(body_clipped, face_top)
 
-    # Pequeno recorte geometrico "N" / conector luminoso sutil na quina (identidade Nexo)
+    # Pequeno detalhe geometrico luminoso sutil na quina (identidade MCNX)
     # Arestas especulares nitidas que destacam o cubo mesmo em 16x16
     edges = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     ed = ImageDraw.Draw(edges)
@@ -215,14 +215,14 @@ def render_nexo_icon(size=1024):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Gera os icones proprios do Nexo (.ico e .png).")
+    parser = argparse.ArgumentParser(description="Gera os icones proprios do MCNX (.ico e .png).")
     parser.add_argument("--out", default=None, help="Caminho de saida do .ico principal")
     args = parser.parse_args()
 
     here = Path(__file__).resolve().parent
-    out_main = Path(args.out) if args.out else (here / "nexo.ico")
+    out_main = Path(args.out) if args.out else (here / "mcnx.ico")
 
-    img_1024 = render_nexo_icon(1024)
+    img_1024 = render_mcnx_icon(1024)
     sizes = [(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (16, 16)]
     img_256 = img_1024.resize((256, 256), Image.LANCZOS)
 
@@ -231,7 +231,7 @@ def main():
     print("gerado:", out_main, out_main.stat().st_size, "bytes")
 
     # Miniatura 28x28 nitida para o cabecalho do app (identidade unificada)
-    hdr_path = here / "nexo_header.png"
+    hdr_path = here / "mcnx_header.png"
     img_1024.resize((28, 28), Image.LANCZOS).save(hdr_path, format="PNG")
     print("gerado:", hdr_path, hdr_path.stat().st_size, "bytes")
 

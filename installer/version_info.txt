@@ -18,12 +18,12 @@ VSVersionInfo(
         '040904B0',
         [
           StringStruct('CompanyName', 'istefanexo (https://github.com/istefanexo)'),
-          StringStruct('FileDescription', 'Nexo — Minecraft: Java Edition Direct Launcher'),
+          StringStruct('FileDescription', 'MCNX — Minecraft: Java Edition Direct Launcher'),
           StringStruct('FileVersion', '1.0.0.0'),
-          StringStruct('InternalName', 'Nexo'),
+          StringStruct('InternalName', 'MCNX'),
           StringStruct('LegalCopyright', 'Copyright (c) 2026 istefanexo — Apache License 2.0'),
-          StringStruct('OriginalFilename', 'Nexo.exe'),
-          StringStruct('ProductName', 'Nexo'),
+          StringStruct('OriginalFilename', 'MCNX.exe'),
+          StringStruct('ProductName', 'MCNX'),
           StringStruct('ProductVersion', '1.0.0'),
         ]
       )

@@ -1,12 +1,12 @@
 ; SPDX-License-Identifier: Apache-2.0
 ; Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-; Official Inno Setup 6 installer script for Nexo v1.0.0
+; Official Inno Setup 6 installer script for MCNX v1.0.0
 
-#define MyAppName "Nexo"
+#define MyAppName "MCNX"
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "istefanexo"
 #define MyAppURL "https://github.com/istefanexo"
-#define MyAppExeName "Nexo.exe"
+#define MyAppExeName "MCNX.exe"
 
 [Setup]
 AppId={{8E9F4D1A-2B74-4E53-9C8A-5C6D2E7F1A01}
@@ -26,8 +26,8 @@ InfoAfterFile=..\NOTICE
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\release
-OutputBaseFilename=Nexo-Setup-{#MyAppVersion}
-SetupIconFile=..\nexo.ico
+OutputBaseFilename=MCNX-Setup-{#MyAppVersion}
+SetupIconFile=..\mcnx.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName} {#MyAppVersion}
 Compression=lzma2/max

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-# Official project: Nexo — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
+# Official project: MCNX — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
 """Skin de jogador: leitura/validacao de PNG (64x64/64x32/HD), previa 2D frontal
 do jogador (software puro, sem dependencias) e envio para a conta Microsoft pela
 API oficial do Minecraft Services."""

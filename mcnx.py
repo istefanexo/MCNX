@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-# Official project: Nexo — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
+# Official project: MCNX — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
 """
 MCNX - Minecraft sem Launcher
 =============================
@@ -47,7 +47,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 APP_NAME = "MCNX"
-LAUNCHER_BRAND = "Nexo"
+LAUNCHER_BRAND = "MCNX"
 LAUNCHER_VERSION = "1.0.0"
 
 # Client ID publico do Prism Launcher (usado para o fluxo de device code).
@@ -59,11 +59,13 @@ USER_AGENT = "%s/%s (Minecraft no-launcher)" % (LAUNCHER_BRAND, LAUNCHER_VERSION
 
 
 def _detect_portable_root():
-    """Ativa modo Portatil quando 'nexo-portable.flag' ou 'Nexo-Data/' existe ao lado do executavel."""
+    """Ativa modo Portatil quando 'mcnx-portable.flag' ou 'MCNX-Data/' existe ao lado do executavel."""
     if os.environ.get("MCNX_HOME"):
         return None
     try:
         base_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+        if (base_dir / "mcnx-portable.flag").is_file() or (base_dir / "MCNX-Data").is_dir():
+            return base_dir / "MCNX-Data"
         if (base_dir / "nexo-portable.flag").is_file() or (base_dir / "Nexo-Data").is_dir():
             return base_dir / "Nexo-Data"
     except Exception:
@@ -1231,7 +1233,7 @@ def find_java(component, mc_dir, override=None):
         for exe in ("javaw.exe", "java.exe"):
             if (base / exe).exists():
                 return base / exe
-    # fallback: runtime baixado pelo Nexo (Adoptium / Temurin)
+    # fallback: runtime baixado pelo MCNX (Adoptium / Temurin)
     try:
         comp_low = str(component or "").lower()
         want_major = 21 if ("delta" in comp_low or "21" in comp_low) else (
@@ -2063,8 +2065,8 @@ def cmd_shortcuts(args):
             except Exception:
                 pass
     if not icon.exists():
-        for fallback in (Path(__file__).resolve().with_name("nexo.ico"),
-                         Path(__file__).resolve().with_name("nexo.png"),
+        for fallback in (Path(__file__).resolve().with_name("mcnx.ico"),
+                         Path(__file__).resolve().with_name("mcnx.png"),
                          Path(__file__).resolve().with_name("minecraft.ico")):
             if fallback.exists():
                 ensure_dir(HOME)

@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-"""Receita PyInstaller portatil da interface moderna WebView2 do Nexo."""
+"""Receita PyInstaller portatil da interface moderna WebView2 do MCNX."""
 
 import os
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
@@ -10,8 +10,8 @@ ROOT = os.path.abspath(SPECPATH)
 
 datas = [
     (os.path.join(ROOT, 'web'), 'web'),
-    (os.path.join(ROOT, 'nexo.ico'), '.'),
-    (os.path.join(ROOT, 'nexo_header.png'), '.'),
+    (os.path.join(ROOT, 'mcnx.ico'), '.'),
+    (os.path.join(ROOT, 'mcnx_header.png'), '.'),
     (os.path.join(ROOT, 'LICENSE'), '.'),
     (os.path.join(ROOT, 'NOTICE'), '.'),
 ]
@@ -24,7 +24,7 @@ binaries += collect_dynamic_libs('clr_loader')
 binaries += collect_dynamic_libs('pythonnet')
 
 hiddenimports = [
-    'nexo_api', 'nexo_core', 'mcnx', 'mcnx_mods', 'mcnx_cf', 'mcnx_scan',
+    'mcnx_api', 'mcnx_core', 'mcnx', 'mcnx_mods', 'mcnx_cf', 'mcnx_scan',
     'mcnx_skin', 'mcnx_ui_kit', 'mcnx_v3',
     'webview.platforms.winforms', 'webview.platforms.edgechromium',
     'clr', 'pythonnet', 'clr_loader', 'cffi', 'bottle', 'proxy_tools',
@@ -32,7 +32,7 @@ hiddenimports = [
 hiddenimports += collect_submodules('clr_loader')
 
 a = Analysis(
-    [os.path.join(ROOT, 'nexo_app.py')],
+    [os.path.join(ROOT, 'mcnx_app.py')],
     pathex=[ROOT],
     binaries=binaries,
     datas=datas,
@@ -60,7 +60,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='Nexo',
+    name='MCNX',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -73,6 +73,6 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=[os.path.join(ROOT, 'nexo.ico')],
+    icon=[os.path.join(ROOT, 'mcnx.ico')],
     version=os.path.join(ROOT, 'installer', 'version_info.txt'),
 )

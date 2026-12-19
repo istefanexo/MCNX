@@ -2,5 +2,5 @@
 pywebview>=6.0
 
 # Optional / dev-only dependencies:
-# pyinstaller>=6.0   # Build standalone Nexo.exe
+# pyinstaller>=6.0   # Build standalone MCNX.exe
 # pillow>=10.0       # Regenerate icons via make_icon.py

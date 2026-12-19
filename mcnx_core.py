@@ -2,9 +2,9 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-# Official project: Nexo — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
+# Official project: MCNX — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
 """
-nexo_core.py - Logica pura do Nexo (sem Tkinter):
+mcnx_core.py - Logica pura do MCNX (sem Tkinter):
 configuracoes, seguranca/redaction, cache de manifesto/Modrinth,
 gerenciamento de mods por versao (Mods Ver/<versao>/), resolucao automatica
 de conflitos, download verificado e launch do Minecraft.

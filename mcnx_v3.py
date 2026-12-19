@@ -2,9 +2,9 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-# Official project: Nexo — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
+# Official project: MCNX — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
 """
-mcnx_v3.py - Motor modular das funcionalidades v3 do Nexo:
+mcnx_v3.py - Motor modular das funcionalidades v3 do MCNX:
   - Auto-download do Java oficial (Adoptium / Eclipse Temurin JRE, verificado por SHA-256)
   - Classificacao e gerenciamento de Shaders e Resource Packs (.zip / pastas / .disabled)
   - Leitura de Mundos (saves/) e Servidores (servers.dat NBT) para Quick Play + Backups .zip
@@ -740,8 +740,8 @@ def export_mrpack(mc_version, mod_paths, out_path, pack_name=None, fabric_loader
         "formatVersion": 1,
         "game": "minecraft",
         "versionId": datetime.datetime.now().strftime("%Y.%m.%d-%H%M"),
-        "name": pack_name or ("Nexo Pack %s" % mc_version),
-        "summary": "Modpack exportado pelo Nexo para Minecraft %s." % mc_version,
+        "name": pack_name or ("MCNX Pack %s" % mc_version),
+        "summary": "Modpack exportado pelo MCNX para Minecraft %s." % mc_version,
         "files": index_files,
         "dependencies": deps,
     }
@@ -906,7 +906,7 @@ def build_support_summary(log_text, mc_dir=None, redact_fn=None):
     """Monta um resumo limpo e seguro (sem tokens) para colar em suporte/Discord."""
     lines = [l for l in str(log_text or "").splitlines() if l.strip()]
     tail = "\n".join(lines[-45:])
-    parts = ["=== Nexo — Resumo de Diagnóstico ===", tail]
+    parts = ["=== MCNX — Resumo de Diagnóstico ===", tail]
     if mc_dir:
         cr = latest_crash_report(mc_dir, max_age_sec=900)
         if cr:
