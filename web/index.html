@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 | Copyright (c) 2026 istefanexo (https://github.com/istefanexo) — Attribution notice must be preserved (see LICENSE & NOTICE). -->
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar estilo macOS -->
+    <aside class="sidebar">
+      <div class="brand pywebview-drag-region">
+        <img id="brand-logo" alt="Nexo" />
+        <div>
+          <div class="brand-name">Nexo</div>
+          <div class="brand-sub" data-i18n="subtitle">Minecraft sem launcher</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="play">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+          <span data-i18n="nav_play">Jogar</span>
+        </button>
+        <button class="nav-item" data-view="content">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span data-i18n="nav_content">Conteúdo</span>
+          <span class="nav-badge" id="nav-mods-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="explore">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span data-i18n="nav_explore">Explorar</span>
+        </button>
+        <button class="nav-item" data-view="skin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+          <span data-i18n="nav_skin">Skin</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="var(--sidebar)"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="var(--sidebar)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="11" cy="17" r="2" fill="var(--sidebar)"/></svg>
+          <span data-i18n="nav_settings">Configurações</span>
+        </button>
+      </nav>
+
+      <button class="account-card" id="sidebar-account-btn" title="Alternar Microsoft / Offline">
+        <div class="avatar-wrap">
+          <img id="sidebar-avatar" alt="Avatar" />
+          <span class="status-dot" id="sidebar-dot"></span>
+        </div>
+        <div class="account-meta">
+          <div class="account-title" id="sidebar-acc-name">Microsoft</div>
+          <div class="account-sub" id="sidebar-acc-sub">Online</div>
+        </div>
+      </button>
+    </aside>
+
+    <!-- Coluna principal -->
+    <main class="main">
+      <header class="topbar pywebview-drag-region">
+        <div class="topbar-title" id="topbar-title">Jogar</div>
+        <div class="win-controls">
+          <button class="win-btn" id="btn-min" title="Minimizar">
+            <svg width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6"><line x1="3" y1="8" x2="13" y2="8"/></svg>
+          </button>
+          <button class="win-btn close" id="btn-close" title="Fechar">
+            <svg width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="view-scroll">
+        <!-- VIEW: JOGAR -->
+        <section class="view active" id="view-play">
+          <div class="hero-card">
+            <div class="row-between">
+              <div class="section-label" style="margin:0" data-i18n="version_label">Versão selecionada</div>
+              <div class="segmented accent" id="mode-segment">
+                <button data-mode="fabric" class="active" data-i18n="mode_fabric">Fabric + Mods</button>
+                <button data-mode="vanilla" data-i18n="mode_vanilla">Vanilla</button>
+              </div>
+            </div>
+
+            <button class="version-trigger" id="btn-open-versions">
+              <div class="version-trigger-left">
+                <span class="v-dot" id="play-v-dot"></span>
+                <span class="v-main" id="play-v-title">Carregando…</span>
+                <span class="v-meta" id="play-v-meta"></span>
+              </div>
+              <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="5 8 10 13 15 8"/></svg>
+            </button>
+
+            <button class="btn btn-primary btn-play" id="btn-play">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+              <span id="btn-play-label">Jogar</span>
+            </button>
+
+            <div class="progress-box" id="progress-box">
+              <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+              <div class="progress-text" id="progress-text"></div>
+            </div>
+
+            <div class="error-banner" id="error-banner">
+              <div class="error-msg" id="error-msg"></div>
+              <div style="display:flex; gap:6px; flex-shrink:0">
+                <button class="btn btn-sm" id="btn-copy-err" data-i18n="copy_error">Copiar erro</button>
+                <button class="btn btn-sm btn-primary" id="btn-retry" data-i18n="retry">Tentar novamente</button>
+              </div>
+            </div>
+
+            <div class="row-between" style="margin-top:12px">
+              <div style="display:flex; gap:6px">
+                <button class="btn btn-sm btn-ghost" id="btn-quick-install" data-i18n="install_file">Instalar .jar / .zip / .mrpack</button>
+                <button class="btn btn-sm btn-ghost" id="btn-toggle-console" data-i18n="console_btn">Detalhes</button>
+              </div>
+              <button class="btn btn-sm btn-danger-ghost" id="btn-delete-ver" data-i18n="delete_ver">Excluir versão</button>
+            </div>
+          </div>
+
+          <div class="console-box" id="console-box" style="display:none">
+            <pre class="console-pre" id="console-pre"></pre>
+          </div>
+
+          <!-- Quick Play -->
+          <div style="margin-top:18px" id="qp-section">
+            <div class="row-between" style="margin-bottom:8px">
+              <div class="section-label" style="margin:0" data-i18n="quickplay_title">Acesso rápido (Quick Play)</div>
+              <button class="btn btn-sm btn-ghost" id="btn-qp-all" data-i18n="see_all">Ver todos →</button>
+            </div>
+            <div class="qp-grid" id="qp-grid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: CONTEÚDO -->
+        <section class="view" id="view-content">
+          <div class="row-between" style="margin-bottom:12px">
+            <div class="segmented" id="content-tabs">
+              <button data-tab="mods" class="active" data-i18n="tab_mods">Mods</button>
+              <button data-tab="shaders" data-i18n="tab_shaders">Shaders</button>
+              <button data-tab="packs" data-i18n="tab_packs">Texturas</button>
+              <button data-tab="worlds" data-i18n="tab_worlds">Mundos</button>
+            </div>
+            <div style="font-size:12px; color:var(--txt-3)" id="content-summary"></div>
+          </div>
+
+          <div class="toolbar" id="content-toolbar"></div>
+          <div class="list-stack" id="content-list"></div>
+        </section>
+
+        <!-- VIEW: EXPLORAR -->
+        <section class="view" id="view-explore">
+          <div class="toolbar">
+            <input class="search-input" id="explore-query" placeholder="Buscar mods, shaders ou texturas…" />
+            <div class="segmented" id="explore-type">
+              <button data-ptype="mod" class="active" data-i18n="tab_mods">Mods</button>
+              <button data-ptype="shader" data-i18n="tab_shaders">Shaders</button>
+              <button data-ptype="resourcepack" data-i18n="tab_packs">Texturas</button>
+            </div>
+            <div class="segmented" id="explore-source">
+              <button data-src="all" class="active" data-i18n="src_all">Todas</button>
+              <button data-src="modrinth">Modrinth</button>
+              <button data-src="curseforge">CurseForge</button>
+            </div>
+            <button class="btn btn-primary" id="btn-explore-go" data-i18n="search">Buscar</button>
+          </div>
+          <div class="list-stack" id="explore-list">
+            <div class="empty-state" data-i18n="explore_hint">Digite o nome de um mod, shader ou textura para buscar no Modrinth e CurseForge.</div>
+          </div>
+        </section>
+
+        <!-- VIEW: SKIN -->
+        <section class="view" id="view-skin">
+          <div class="skin-layout">
+            <div class="skin-stage">
+              <div>
+                <img id="skin-front-img" alt="Frente" />
+                <div class="skin-cap" data-i18n="skin_front">Frente</div>
+              </div>
+              <div>
+                <img id="skin-back-img" alt="Costas" />
+                <div class="skin-cap" data-i18n="skin_back">Costas</div>
+              </div>
+            </div>
+            <div class="card" style="display:flex; flex-direction:column; gap:12px">
+              <div>
+                <div class="section-label" data-i18n="skin_model">Modelo</div>
+                <div class="segmented accent" id="skin-variant-seg" style="width:100%">
+                  <button data-var="classic" class="active" style="flex:1" data-i18n="skin_classic">Clássico</button>
+                  <button data-var="slim" style="flex:1" data-i18n="skin_slim">Slim</button>
+                </div>
+              </div>
+              <button class="btn" id="btn-skin-pick" data-i18n="skin_choose">Escolher PNG…</button>
+              <div style="font-size:11.5px; color:var(--txt-2)" id="skin-file-info"></div>
+              <button class="btn btn-primary" id="btn-skin-apply" data-i18n="skin_apply">Aplicar no Minecraft</button>
+              <div style="font-size:11px; color:var(--txt-3); line-height:1.45" data-i18n="skin_note">
+                Aceita PNG 64×64, 64×32 ou HD. Aplicar envia direto para sua conta Microsoft.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: CONFIGURAÇÕES -->
+        <section class="view" id="view-settings">
+          <div class="settings-group">
+            <!-- Conta Microsoft -->
+            <div class="card">
+              <div class="section-label" data-i18n="acc_section">Conta Microsoft</div>
+              <div class="row-between">
+                <div>
+                  <div style="font-weight:600" id="set-acc-status">Nenhuma conta conectada</div>
+                  <div style="font-size:11.5px; color:var(--txt-3)" id="set-acc-sub"></div>
+                </div>
+                <div style="display:flex; gap:6px">
+                  <button class="btn btn-sm btn-primary" id="btn-set-login" data-i18n="sign_in">Entrar / Adicionar</button>
+                  <button class="btn btn-sm btn-danger-ghost" id="btn-set-logout" data-i18n="sign_out">Sair</button>
+                </div>
+              </div>
+              <div id="set-saved-accounts" style="display:none; gap:6px; flex-wrap:wrap; margin-top:10px"></div>
+            </div>
+
+            <!-- Desempenho & Memória -->
+            <div class="card">
+              <div class="row-between" style="margin-bottom:8px">
+                <div class="section-label" style="margin:0" data-i18n="mem_section">Memória RAM do Minecraft</div>
+                <div style="font-size:14px; font-weight:700; color:var(--accent)" id="set-mem-val">4 GB</div>
+              </div>
+              <input type="range" class="mac-slider" id="set-mem-slider" min="2" max="16" value="4" />
+              <div class="row-between" style="font-size:11px; color:var(--txt-3); margin-top:5px">
+                <span>2 GB</span>
+                <span id="set-pc-ram"></span>
+                <span id="set-max-ram">16 GB</span>
+              </div>
+
+              <div class="setting-row" style="margin-top:12px">
+                <div>
+                  <div style="font-weight:600" data-i18n="jvm_section">Desempenho Java (GC)</div>
+                  <div style="font-size:11.5px; color:var(--txt-3)" data-i18n="jvm_hint">Auto usa ZGC no Java 21+ (menos travadinhas) e G1GC no Java 17/8.</div>
+                </div>
+                <div class="segmented accent" id="set-jvm-seg">
+                  <button data-jvm="auto">Auto</button>
+                  <button data-jvm="zgc">ZGC</button>
+                  <button data-jvm="g1gc">G1GC</button>
+                  <button data-jvm="none" data-i18n="jvm_none">Puro</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Janela do Jogo -->
+            <div class="card">
+              <div class="row-between" style="margin-bottom:6px">
+                <div class="section-label" style="margin:0" data-i18n="win_section">Janela do jogo</div>
+                <button class="btn btn-sm" id="btn-open-shots" data-i18n="screenshots">Screenshots</button>
+              </div>
+              <div class="setting-row">
+                <div data-i18n="fullscreen_label">Iniciar o Minecraft em Tela Cheia</div>
+                <button class="switch" id="sw-fullscreen"></button>
+              </div>
+              <div class="setting-row">
+                <div data-i18n="resolution_label">Resolução inicial</div>
+                <div class="segmented accent" id="set-res-seg">
+                  <button data-res="default" data-i18n="res_default">Padrão</button>
+                  <button data-res="1280x720">720p</button>
+                  <button data-res="1920x1080">1080p</button>
+                  <button data-res="2560x1440">1440p</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Aparência & Temas -->
+            <div class="card">
+              <div class="row-between" style="margin-bottom:8px">
+                <div class="section-label" style="margin-bottom:0" data-i18n="appearance_section">Aparência & Temas</div>
+                <div class="segmented accent" id="set-theme-mode-seg">
+                  <button data-tmode="dark" data-i18n="theme_dark">Escuro</button>
+                  <button data-tmode="light" data-i18n="theme_light">Claro</button>
+                </div>
+              </div>
+
+              <div class="theme-grid" id="theme-presets-grid"></div>
+
+              <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--hairline)">
+                <div class="row-between">
+                  <div style="font-size:12px; font-weight:600; color:var(--txt-2)" data-i18n="custom_themes_title">Temas personalizados</div>
+                  <button class="btn btn-sm" id="btn-toggle-custom-theme" data-i18n="custom_theme_new">+ Criar tema</button>
+                </div>
+                <div class="theme-grid" id="theme-custom-grid" style="display:none"></div>
+                <div class="custom-editor" id="custom-theme-editor">
+                  <div class="row-between" style="gap:8px">
+                    <input class="search-input" id="ct-name" maxlength="32" placeholder="Nome do tema (ex.: Cyberpunk, Neon…)" style="height:30px; font-size:12px" />
+                    <div class="segmented" id="ct-mode-seg">
+                      <button data-ctmode="dark" class="active" data-i18n="theme_dark">Escuro</button>
+                      <button data-ctmode="light" data-i18n="theme_light">Claro</button>
+                    </div>
+                  </div>
+                  <div class="color-grid">
+                    <label class="color-field"><span data-i18n="ct_accent">Destaque</span><input type="color" id="ct-accent" value="#a855f7" /></label>
+                    <label class="color-field"><span data-i18n="ct_bg">Fundo</span><input type="color" id="ct-bg" value="#13111c" /></label>
+                    <label class="color-field"><span data-i18n="ct_surface">Cartões</span><input type="color" id="ct-surface" value="#1e1a2e" /></label>
+                  </div>
+                  <div class="row-between">
+                    <span style="font-size:11px; color:var(--txt-3)" data-i18n="ct_preview_hint">Prévia aplicada ao vivo</span>
+                    <div style="display:flex; gap:6px">
+                      <button class="btn btn-sm" id="btn-ct-cancel" data-i18n="cancel">Cancelar</button>
+                      <button class="btn btn-sm btn-primary" id="btn-ct-save" data-i18n="ct_save">Salvar tema</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-row" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--hairline); border-bottom:none; padding-bottom:0">
+                <div>
+                  <div data-i18n="reduced_motion">Reduzir animações</div>
+                  <div style="font-size:11px; color:var(--txt-3)" data-i18n="reduced_motion_hint">Desativa transições e efeitos de movimento na interface.</div>
+                </div>
+                <button class="switch" id="sw-reduced-motion"></button>
+              </div>
+            </div>
+
+            <!-- Geral -->
+            <div class="card">
+              <div class="section-label" data-i18n="general_section">Geral</div>
+              <div class="setting-row">
+                <div data-i18n="lang_label">Idioma</div>
+                <div class="segmented accent" id="set-lang-seg">
+                  <button data-lang="pt">Português (BR)</button>
+                  <button data-lang="en">English</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div data-i18n="close_on_launch">Fechar o Nexo ao abrir o Minecraft</div>
+                <button class="switch" id="sw-close"></button>
+              </div>
+              <div class="setting-row">
+                <div data-i18n="allow_pre">Permitir mods beta/alpha sem release</div>
+                <button class="switch" id="sw-pre"></button>
+              </div>
+              <div class="setting-row">
+                <div data-i18n="vanilla_default">Jogar sem mods (modo Vanilla)</div>
+                <button class="switch" id="sw-vanilla"></button>
+              </div>
+            </div>
+
+            <!-- Sobre / Licença -->
+            <div class="card">
+              <div class="row-between">
+                <div>
+                  <div class="section-label" style="margin-bottom:4px" data-i18n="about_section">Sobre o Nexo</div>
+                  <div style="font-size:13.5px; font-weight:600" data-i18n="about_official">Nexo — Projeto Oficial por istefanexo</div>
+                  <div style="font-size:11.5px; color:var(--txt-2); margin-top:2px" data-i18n="about_license">© 2026 istefanexo · Código aberto (Apache License 2.0)</div>
+                </div>
+                <button class="btn sm" id="btn-about-github" data-i18n="about_github">GitHub @istefanexo</button>
+              </div>
+              <div style="font-size:11px; color:var(--txt-3); margin-top:8px; line-height:1.45" data-i18n="about_notice">
+                Livre para usar e criar derivações desde que a menção de autoria (LICENSE e NOTICE) seja preservada. Remover os créditos viola a licença e os direitos autorais.
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Seletor de Versões (Spotlight) -->
+  <div class="modal-backdrop" id="modal-versions">
+    <div class="modal">
+      <div class="row-between">
+        <div style="font-size:15px; font-weight:700" data-i18n="pick_version">Escolher versão</div>
+        <button class="win-btn" id="btn-close-versions">✕</button>
+      </div>
+      <input class="search-input" id="ver-search" placeholder="Filtrar versão (ex.: 1.21.4, 26.4)…" />
+      <div class="segmented" id="ver-chips">
+        <button data-cat="all" class="active" data-i18n="chip_all">Todas</button>
+        <button data-cat="installed" data-i18n="chip_installed">Instaladas</button>
+        <button data-cat="fabric">Fabric</button>
+        <button data-cat="vanilla">Vanilla</button>
+      </div>
+      <div class="modal-list" id="ver-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal Login Microsoft (Device Code) -->
+  <div class="modal-backdrop" id="modal-login">
+    <div class="modal" style="width:420px">
+      <div class="row-between">
+        <div style="font-size:15px; font-weight:700" data-i18n="login_title">Entrar com Microsoft</div>
+        <button class="win-btn" id="btn-close-login">✕</button>
+      </div>
+      <div style="font-size:12.5px; color:var(--txt-2)" id="login-desc" data-i18n="login_starting">Gerando código de dispositivo…</div>
+      <div class="code-pill" id="login-code" style="display:none">----</div>
+      <div style="display:flex; gap:8px; justify-content:flex-end">
+        <button class="btn" id="btn-login-copy" style="display:none" data-i18n="copy_code">Copiar código</button>
+        <button class="btn btn-primary" id="btn-login-open" style="display:none" data-i18n="open_browser">Abrir navegador</button>
+        <button class="btn" id="btn-login-cancel" data-i18n="cancel">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay Drag & Drop -->
+  <div class="drop-overlay" id="drop-overlay">
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    <div style="font-size:15px; font-weight:700" data-i18n="drop_title">Solte para instalar no Nexo</div>
+    <div style="font-size:12px; color:var(--txt-2)">.jar (Mod) · .zip (Shader / Textura) · .mrpack (Modpack)</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

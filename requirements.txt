@@ -1,0 +1,6 @@
+# Runtime dependencies (Windows 10/11 with Microsoft Edge WebView2)
+pywebview>=6.0
+
+# Optional / dev-only dependencies:
+# pyinstaller>=6.0   # Build standalone Nexo.exe
+# pillow>=10.0       # Regenerate icons via make_icon.py
