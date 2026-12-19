@@ -1,7 +1,8 @@
 # MCNX — Minecraft: Java Edition direto, rápido e sem poluição
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-0A84FF.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Version-1.0.0-30D158.svg)](#download-e-instalação)
+[![CI](https://github.com/istefanexo/MCNX/actions/workflows/ci.yml/badge.svg)](https://github.com/istefanexo/MCNX/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/Version-1.0.0-30D158.svg)](https://github.com/istefanexo/MCNX/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11-1d1d22.svg)](#requisitos-e-build)
 [![Open Source](https://img.shields.io/badge/Open_Source-100%25-FF5C93.svg)](#código-aberto-licença-e-créditos)
 
@@ -62,7 +63,7 @@ O **MCNX** foi feito para resolver exatamente isso:
 
 ## Download e instalação
 
-Baixe na aba **Releases** do GitHub:
+Baixe na aba **[Releases do GitHub](https://github.com/istefanexo/MCNX/releases/latest)**:
 
 | Pacote | Para quem é | Como usar |
 |---|---|---|

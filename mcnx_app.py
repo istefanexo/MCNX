@@ -18,7 +18,7 @@ from pathlib import Path
 
 __version__ = "1.0.0"
 __author__ = "istefanexo"
-__url__ = "https://github.com/istefanexo"
+__url__ = "https://github.com/istefanexo/MCNX"
 __license__ = "Apache-2.0"
 __copyright__ = "Copyright (c) 2026 istefanexo (https://github.com/istefanexo)"
 

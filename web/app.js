@@ -1297,7 +1297,7 @@
       showToast(S.settings.lang === "pt" ? "Código copiado!" : "Code copied!", "ok");
     };
     $("btn-login-open").onclick = () => S.loginUri && api().open_url(S.loginUri);
-    $("btn-about-github").onclick = () => api().open_url("https://github.com/istefanexo");
+    $("btn-about-github").onclick = () => api().open_url("https://github.com/istefanexo/MCNX");
     $("btn-set-logout").onclick = async () => {
       const r = await api().logout_account();
       if (r && r.ok) {

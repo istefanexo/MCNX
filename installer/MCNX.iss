@@ -5,7 +5,7 @@
 #define MyAppName "MCNX"
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "istefanexo"
-#define MyAppURL "https://github.com/istefanexo"
+#define MyAppURL "https://github.com/istefanexo/MCNX"
 #define MyAppExeName "MCNX.exe"
 
 [Setup]
