@@ -8,7 +8,7 @@ mcnx_app.py - Ponto de entrada moderno do MCNX (Edge WebView2 + pywebview).
 
 Mantem 100% do motor Python existente (DPAPI, Modrinth/CurseForge, SHA-512,
 scanner anti-stealer, Auto-Java Adoptium, Quick Play, Backups, .mrpack, Skin)
-com interface Apple/macOS fluida em HTML5/CSS3/SVG e DWM Windows 11 nativo.
+com interface fluida em HTML5/CSS3/SVG e DWM Windows 11 nativo.
 """
 
 import json

@@ -4,8 +4,8 @@
 # Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
 # Official project: MCNX — Attribution notice must be preserved in all copies and derivatives (see LICENSE and NOTICE).
 """
-make_icon.py - Gera o icone proprio do MCNX (estilo squircle Apple macOS Dark
-com cubo isometrico de vidro/aluminio + Apple Blue #0A84FF).
+make_icon.py - Gera o icone proprio do MCNX (squircle escuro
+com cubo isometrico de vidro/aluminio + azul vibrante #0A84FF).
 
 Renderiza em 1024x1024 (supersampling 4x) e exporta:
   - mcnx.ico (256, 128, 64, 48, 32, 16)
@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 
 def _squircle_mask(size, margin, exponent=4.6):
-    """Cria mascara anti-aliased de squircle continuo (estilo icone macOS)."""
+    """Cria mascara anti-aliased de squircle continuo."""
     # Render em resolucao 2x para bordas perfeitamente suaves
     hi = size * 2
     cx = cy = hi / 2.0
@@ -85,7 +85,7 @@ def render_mcnx_icon(size=1024):
     S = int(size)
     margin = int(round(S * 0.065))
 
-    # 1. Sombra suave externa estilo macOS
+    # 1. Sombra suave externa
     canvas = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     sq_mask = _squircle_mask(S, margin, exponent=4.6)
     shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
@@ -94,10 +94,10 @@ def render_mcnx_icon(size=1024):
     shadow = shadow.filter(ImageFilter.GaussianBlur(radius=S * 0.024))
     canvas = Image.alpha_composite(canvas, shadow)
 
-    # 2. Corpo do squircle com gradiente escuro anodizado Apple Dark
+    # 2. Corpo do squircle com gradiente escuro anodizado
     body = _vertical_gradient(S, (42, 43, 52), (17, 17, 21))
 
-    # Glow sutil Apple Blue atras do cubo (profundidade)
+    # Glow sutil azul atras do cubo (profundidade)
     glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
     gx, gy = int(S * 0.54), int(S * 0.56)
@@ -106,7 +106,7 @@ def render_mcnx_icon(size=1024):
     glow = glow.filter(ImageFilter.GaussianBlur(radius=S * 0.11))
     body = Image.alpha_composite(body, glow)
 
-    # Brilho sutil no topo do squircle (iluminacao zenital macOS)
+    # Brilho sutil no topo do squircle (iluminacao zenital)
     top_shine = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     td = ImageDraw.Draw(top_shine)
     td.ellipse((int(S * 0.12), int(-S * 0.12), int(S * 0.88), int(S * 0.34)), fill=(255, 255, 255, 24))
@@ -181,7 +181,7 @@ def render_mcnx_icon(size=1024):
         p_tl, p_bot,
         (76, 80, 94), (42, 44, 54),
     )
-    # Face direita: Apple System Blue vibrante com profundidade
+    # Face direita: azul vibrante com profundidade
     face_right = _linear_face(
         S, [p_mid, p_tr, p_br, p_bot],
         p_tr, p_bot,

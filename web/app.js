@@ -55,7 +55,7 @@
       reduced_motion: "Reduzir animações",
       reduced_motion_hint: "Desativa transições e efeitos de movimento na interface.",
       theme_default_name: "MCNX Padrão",
-      theme_default_desc: "Apple neutro · Azul",
+      theme_default_desc: "Neutro · Azul",
       theme_sakura_name: "Sakura Anime",
       theme_sakura_desc: "Cerejeira · Rosa suave",
       theme_crimson_name: "Armadura Tech",
@@ -126,7 +126,7 @@
       reduced_motion: "Reduce animations",
       reduced_motion_hint: "Turns off transitions and motion effects across the UI.",
       theme_default_name: "MCNX Default",
-      theme_default_desc: "Apple neutral · Blue",
+      theme_default_desc: "Neutral · Blue",
       theme_sakura_name: "Sakura Anime",
       theme_sakura_desc: "Cherry blossom · Pink",
       theme_crimson_name: "Tech Armor",
@@ -1315,7 +1315,7 @@
     window.addEventListener("dragleave", () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $("drop-overlay").classList.remove("active"); });
     window.addEventListener("drop", (e) => { e.preventDefault(); dragDepth = 0; $("drop-overlay").classList.remove("active"); });
 
-    // Atalhos de teclado estilo macOS
+    // Atalhos de teclado globais
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         $("modal-versions").classList.remove("open");

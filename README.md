@@ -1,121 +1,123 @@
-# MCNX — Minecraft: Java Edition direto, rápido e sem poluição
+# MCNX — Fast, Clutter-Free Minecraft: Java Edition Launcher
+
+**English** | [Português (BR)](README.pt-BR.md)
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-0A84FF.svg)](LICENSE)
 [![CI](https://github.com/istefanexo/MCNX/actions/workflows/ci.yml/badge.svg)](https://github.com/istefanexo/MCNX/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/badge/Version-1.0.0-30D158.svg)](https://github.com/istefanexo/MCNX/releases/latest)
-[![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11-1d1d22.svg)](#requisitos-e-build)
-[![Open Source](https://img.shields.io/badge/Open_Source-100%25-FF5C93.svg)](#código-aberto-licença-e-créditos)
+[![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11-1d1d22.svg)](#requirements--building)
+[![Open Source](https://img.shields.io/badge/Open_Source-100%25-FF5C93.svg)](#open-source-license--attribution)
 
-> **Projeto oficial open-source criado por [@istefanexo](https://github.com/istefanexo).**  
-> Um launcher moderno, leve e 100% código aberto para **Minecraft: Java Edition** no Windows — abre direto pelo Java (`javaw`), com otimização automática de FPS e interface limpa estilo macOS.
-
----
-
-## Por que o MCNX existe?
-
-O launcher oficial do Minecraft ficou **lento e poluído**:
-- Toda vez que você abre, tem uma **introdução/carregamento demorado** que não dá para tirar.
-- A interface é cheia de distrações, banners e **jogos que você não pediu** (Bedrock, Dungeons, Legends, novidades e abas amontoadas) quando tudo o que você quer é jogar **Minecraft: Java Edition**.
-
-O **MCNX** foi feito para resolver exatamente isso:
-- **Zero introdução, zero poluição:** abre na hora, direto ao ponto.
-- **Jogar em 1 clique:** escolheu a versão, clicou em **Jogar**, entrou.
-- **Otimização automática:** baixa e mantém os melhores mods de desempenho do Modrinth (Fabric + Sodium, Lithium, FerriteCore, Iris e companhia) compatíveis com a versão escolhida, com resolução automática de conflitos — e você ainda tem liberdade total para **escolher, ligar, desligar ou instalar os mods que quiser** (ou jogar **Vanilla puro** sem nenhum mod).
+> **Official open-source project created by [@istefanexo](https://github.com/istefanexo).**  
+> A fast, lightweight, 100% open-source launcher for **Minecraft: Java Edition** on Windows — launches Java (`javaw`) directly with automatic FPS optimization and a clean, distraction-free interface.
 
 ---
 
-## Visão geral — O que o MCNX faz
+## Why MCNX Exists
 
-### Jogar rápido e sem dor de cabeça
-- **1 clique para jogar (`Fabric + Mods` ou `Vanilla`):** instala versões automaticamente em paralelo (`client.jar`, bibliotecas e recursos) sem precisar abrir e fechar o Vanilla antes.
-- **Todas as versões (1.12.2 até a mais recente):** seletor rápido estilo Spotlight (`Ctrl+K`) com busca e filtros (*Todas / Instaladas / Fabric / Vanilla*).
-- **Quick Play direto na tela inicial:** entre em 1 clique nos seus mundos recentes (`saves/`) ou servidores salvos (`servers.dat`) e faça **backup em `.zip`** de qualquer mundo com um clique.
-- **Auto-Java oficial:** se faltar o Java exigido pela versão (Java 8, 17 ou 21), baixa automaticamente o **Eclipse Temurin JRE** oficial verificado por SHA-256.
-- **Tuning automático de desempenho (GC):** perfil **Auto / ZGC / G1GC / Puro** (ativa Generational ZGC no Java 21+ para reduzir travadinhas e G1GC afinado no Java 17/8) + slider suave de memória RAM com indicador inteligente.
+The official Minecraft launcher became **slow and bloated**:
+- Every launch forces a **slow intro / splash loading sequence** that you can't disable.
+- The interface is crowded with banners, news, and **games you never asked for** (Bedrock, Dungeons, Legends, extra tabs) when all you want is to launch **Minecraft: Java Edition**.
 
-### Mods, Shaders, Texturas e Modpacks sob seu controle
-- **Otimização automática verificada:** instala Fabric + os melhores mods de performance direto do **Modrinth** (sempre escolhendo a build compatível mais baixada, verificando SHA-512 e resolvendo conflitos sozinho).
-- **Mods organizados por versão:** cada versão guarda seu conjunto separado em `.minecraft/mods/Mods Ver/<versão>/` — trocar de versão nunca apaga nem mistura mods.
-- **Gerenciador visual de Conteúdo (4 abas):**
-  - **Mods:** ligue/desligue cada mod individualmente (sem resetar a rolagem), **Ativar/Desativar todos**, **Atualizar tudo** em lote no Modrinth (1 requisição) e **Exportar `.mrpack`**.
-  - **Shaders & Texturas:** liste, ative/desative, remova ou **arraste arquivos `.zip`** direto para a janela.
-  - **Mundos & Servidores:** Quick Play e backups em `.zip`.
-- **Explorar (Modrinth + CurseForge):** busque e instale mods, shaders e resource packs em 1 clique, com chips rápidos (*Otimização FPS*, *Shaders Populares*, *Minimapa*, *Zoom & QoL*) e resolução automática de dependências.
-- **Arrastar e Soltar nativo:** jogue `.jar` (mod), `.zip` (shader/textura) ou `.mrpack` (modpack) em qualquer lugar da janela para instalar com verificação automática.
-
-### Interface moderna, personalizável e acessível
-- **Visual nativo estilo macOS (Edge WebView2):** janela limpa (`860×560`, redimensionável, DWM nativo do Windows 11 com cantos arredondados e sombra real), sem cara de programa antigo.
-- **Temas completos:** alternância **Claro / Escuro** com sincronização de borda DWM, **3 temas padrão estilizados** (*Sakura Anime*, *Armadura Tech* e *Esmeralda Craft*) além do *MCNX Padrão*, e **criador de temas personalizados** com prévia ao vivo.
-- **Acessibilidade & Idiomas:** botão direto de **Reduzir animações** (ativar/desativar), atalhos de teclado (`Ctrl+K`, `Ctrl+F`, `Ctrl+L`, `Ctrl+,`) e suporte completo a **Português (BR)** e **English**.
-- **Skin do jogador:** prévia 2D de **frente e costas** (Clássico ou Slim), avatar da sua conta na barra lateral e upload direto para a conta Microsoft.
-- **Conta Microsoft (multi-conta) ou Offline:** login oficial por código de dispositivo, troca rápida entre múltiplas contas salvas e modo Offline para singleplayer.
+**MCNX** was built to do the exact opposite:
+- **Zero intro, zero clutter:** opens immediately and gets straight to the point.
+- **1-click play:** pick your version, click **Play**, and you're in.
+- **Automatic optimization:** downloads and keeps the best Fabric performance mods from Modrinth (Sodium, Lithium, FerriteCore, Iris, and friends) matched to your chosen version with automatic conflict resolution — while still giving you complete control to **choose, toggle, or install any mods you want** (or play pure **Vanilla** with zero mods).
 
 ---
 
-## Segurança e privacidade
+## Overview — What MCNX Does
 
-- **Tokens 100% protegidos:** credenciais da conta Microsoft ficam fora do projeto (`%LOCALAPPDATA%\MCNX` ou `./MCNX-Data/` no modo portátil), **cifradas com Windows DPAPI** (*fail-closed*: nunca grava token em texto puro).
-- **Zero exposição na interface ou logs:** tokens nunca são enviados para a camada web (JavaScript), nunca são gravados em logs nem copiados pelo botão *Copiar erro* (tudo passa por mascaramento central).
-- **Fontes oficiais e integridade:** apenas HTTPS para Mojang, Microsoft/Xbox Live, Adoptium, Fabric, Modrinth e CurseForge; verificação de hash (**SHA-512**, **SHA-256**, **SHA-1/MD5**) antes de gravar qualquer arquivo.
-- **Scanner heurístico local (`mcnx_scan.py`):** inspeciona `.jar` (incluindo arrastados manualmente e jars aninhados) procurando padrões de alto risco (stealers, cookie-grabbers, webhooks de exfiltração, path traversal) e bloqueia com rollback automático. *(Camada extra de proteção — não substitui um antivírus.)*
+### Fast, Frictionless Launching
+- **1-Click Launch (`Fabric + Mods` or `Vanilla`):** downloads missing versions, libraries, and assets in parallel — no need to open and close Vanilla first.
+- **Wide Version Support (1.12.2 to latest):** instant searchable version picker (`Ctrl+K`) with filters (*All / Installed / Fabric / Vanilla*).
+- **Quick Play on Home Screen:** jump straight into your recent worlds (`saves/`) or saved servers (`servers.dat`) in 1 click, plus **1-click `.zip` world backups**.
+- **Automatic Official Java Runtime:** if a version requires Java 8, 17, or 21 and it's missing, MCNX automatically downloads the official **Eclipse Temurin JRE** (verified via SHA-256).
+- **Smart JVM Tuning (GC):** selectable **Auto / ZGC / G1GC / Stock** profiles (Auto enables Generational ZGC on Java 21+ to cut stutters and tuned G1GC on Java 17/8) plus a smooth RAM slider with recommended-range guidance.
+
+### Full Control Over Mods, Shaders, Packs & Modpacks
+- **Verified Auto-Optimization:** installs Fabric and a curated performance set from **Modrinth** (picking the most downloaded compatible build, verifying SHA-512, and resolving dependency/version conflicts automatically).
+- **Per-Version Mod Isolation:** each version stores its mods separately in `.minecraft/mods/Mods Ver/<version>/` — switching versions never wipes or mixes your mods.
+- **4-Tab Content Manager:**
+  - **Mods:** individual toggle switches (preserving scroll position), **Enable / Disable All**, batch **Update** via Modrinth (single request), and **Export `.mrpack`**.
+  - **Shaders & Resource Packs:** list, toggle, remove, or **drag & drop `.zip`** packs directly onto the window.
+  - **Worlds & Servers:** Quick Play and `.zip` backups.
+- **Built-in Explorer (Modrinth + CurseForge):** search and install mods, shaders, and resource packs in 1 click, with curated discovery chips (*FPS Boost*, *Popular Shaders*, *Minimap*, *Zoom & QoL*) and automatic dependency resolution.
+- **Native Drag & Drop:** drop `.jar` (mods), `.zip` (shaders / resource packs), or `.mrpack` (modpacks) anywhere on the window to verify and install.
+
+### Modern Interface, Themes & Accessibility
+- **Clean Native Desktop UI (Edge WebView2):** crisp resizable window (`860×560`, native Windows 11 DWM rounded corners & shadows) with smooth rendering and zero visual noise.
+- **Themes & Customizer:** **Dark / Light** mode with live Windows DWM border sync, **3 built-in styled themes** (*Sakura Anime*, *Tech Armor*, *Craft Emerald*) alongside *MCNX Default*, plus a **Custom Theme Creator** with live preview.
+- **Accessibility & Languages:** simple **Reduce animations** toggle (on/off), keyboard shortcuts (`Ctrl+K`, `Ctrl+F`, `Ctrl+L`, `Ctrl+,`), and full **English** & **Portuguese (BR)** localization.
+- **Player Skin Manager:** front & back 2D preview (Classic or Slim), live account avatar in the sidebar, and direct upload to your Microsoft account.
+- **Microsoft Account (Multi-Account) & Offline Mode:** official device-code login, quick switching between multiple saved accounts, and Offline mode for singleplayer.
 
 ---
 
-## Download e instalação
+## Security & Privacy
 
-Baixe na aba **[Releases do GitHub](https://github.com/istefanexo/MCNX/releases/latest)**:
+- **Protected Tokens (Windows DPAPI fail-closed):** Microsoft/Minecraft credentials are stored outside the repository (`%LOCALAPPDATA%\MCNX` or `./MCNX-Data/` in Portable mode) and encrypted with **Windows DPAPI** tied to your user account. If DPAPI fails on Windows, MCNX refuses to save plaintext tokens.
+- **Zero UI or Log Exposure:** tokens are never passed to the web frontend (JavaScript), never written to launch logs, and automatically redacted from error summaries.
+- **Verified Official Sources:** strict HTTPS to Mojang, Microsoft/Xbox Live, Eclipse Adoptium, Fabric, Modrinth, and CurseForge, with cryptographic hash checks (**SHA-512**, **SHA-256**, **SHA-1/MD5**) before writing files.
+- **Local Heuristic Scanner (`mcnx_scan.py`):** inspects downloaded and dropped `.jar` files (including nested jars) for high-risk patterns (stealers, credential/cookie grabbers, exfiltration webhooks, path traversal) and blocks with automatic rollback. *(Extra defense layer — not a replacement for antivirus software.)*
 
-| Pacote | Para quem é | Como usar |
+---
+
+## Download & Installation
+
+Download from **[GitHub Releases](https://github.com/istefanexo/MCNX/releases/latest)**:
+
+| Package | Best For | How to Use |
 |---|---|---|
-| **`MCNX-Setup-1.0.0.exe`** | Uso padrão no Windows | Assistente clássico (*Avançar → Licença → Pasta de destino → Atalhos → Instalar*), com desinstalador oficial no Windows (não exige administrador). |
-| **`MCNX-Portable-1.0.0.zip`** | Pendrive ou pasta solta | Extraia onde quiser e abra `MCNX.exe`. Com o arquivo `mcnx-portable.flag` ao lado do executável, todos os dados ficam salvos em `./MCNX-Data/`. |
-| **`SHA256SUMS.txt`** | Verificação de integridade | Confira o hash SHA-256 oficial dos arquivos baixados. |
+| **`MCNX-Setup-1.0.0.exe`** | Standard Windows install | Classic setup wizard (*Next → License → Install folder → Shortcuts → Install*) with official Windows uninstaller (no admin required by default). |
+| **`MCNX-Portable-1.0.0.zip`** | USB drive or standalone folder | Extract anywhere and run `MCNX.exe`. With `mcnx-portable.flag` next to the executable, all data stays inside `./MCNX-Data/`. |
+| **`SHA256SUMS.txt`** | Integrity verification | Official SHA-256 checksums for all release downloads. |
 
 ---
 
-## Arquitetura do projeto
+## Project Architecture
 
 ```text
-MCNX.exe  (PyInstaller, onefile/windowed, ~10,7 MB)
-├── mcnx_app.py       shell nativo Edge WebView2 (pywebview), DWM Windows 11 e Drag & Drop nativo
-├── web/              interface moderna estilo macOS (index.html, style.css, app.js)
-├── mcnx_api.py       ponte Python↔JS segura (zero tokens no JS, threads + eventos reativos)
-├── installer/        script Inno Setup (MCNX.iss), metadados Windows e build_release.ps1
-└── motor Python
-    ├── mcnx.py       HTTP keep-alive/gzip, conta Microsoft/DPAPI, modo portátil, classpath/assets paralelos
-    ├── mcnx_core.py  configurações, temas, mods por versão (Mods Ver/), conflitos, segurança e launch
-    ├── mcnx_v3.py    Auto-Java Temurin, Shaders/Packs, Quick Play, Backups, Batch Update e .mrpack
-    ├── mcnx_mods.py  Modrinth: projeto aprovado, SHA-512, Fabric, otimização e shaders
-    ├── mcnx_cf.py    CurseForge: busca, arquivos, SHA-1/MD5 e dependências
-    ├── mcnx_scan.py  scanner heurístico local de jars
-    ├── mcnx_skin.py  PNG de skin, prévia 2D frente/costas, avatar e upload oficial
-    └── mcnx_ui_kit.py acabamento DWM Windows 11 (HWND) e diagnóstico automático de crash
+MCNX.exe  (PyInstaller, onefile/windowed, ~10.7 MB)
+├── mcnx_app.py       Edge WebView2 shell (pywebview), Windows 11 DWM & native Drag & Drop
+├── web/              clean modern HTML5/CSS3/JS frontend (index.html, style.css, app.js)
+├── mcnx_api.py       secure Python↔JS bridge (zero tokens exposed to JS, async events)
+├── installer/        Inno Setup script (MCNX.iss), Windows version metadata & build_release.ps1
+└── Python engine
+    ├── mcnx.py       HTTPS keep-alive/gzip pool, Microsoft auth/DPAPI, portable mode, parallel classpath/assets
+    ├── mcnx_core.py  settings, themes, per-version mods (Mods Ver/), conflict resolver, security & launch
+    ├── mcnx_v3.py    Auto-Java Temurin, Shaders/Packs, Quick Play, Backups, Batch Updates & .mrpack
+    ├── mcnx_mods.py  Modrinth verification, SHA-512, Fabric installer, optimization & shaders
+    ├── mcnx_cf.py    CurseForge search, SHA-1/MD5 verification & dependency resolution
+    ├── mcnx_scan.py  local heuristic jar security scanner
+    ├── mcnx_skin.py  skin PNG parser, front/back 2D preview, avatar & official upload
+    └── mcnx_ui_kit.py Windows 11 DWM chrome (HWND) & automatic crash diagnosis
 ```
 
 ---
 
-## Requisitos e build
+## Requirements & Building
 
-- **Para usar:** Windows 10/11 (Edge WebView2 já vem no sistema) e uma conta Microsoft com Minecraft: Java Edition (ou modo Offline).
-- **Para rodar direto do código (Python 3.10+):**
+- **To use:** Windows 10/11 (Edge WebView2 built in) and a Microsoft account with Minecraft: Java Edition (or Offline mode).
+- **Run from source (Python 3.10+):**
   ```powershell
   pip install -r requirements.txt
   python mcnx_app.py
   ```
-- **Para rodar os testes automatizados:**
+- **Run automated tests:**
   ```powershell
   python -m unittest discover -s tests -v
   ```
-- **Para gerar a release completa (`MCNX-Setup-1.0.0.exe` + `MCNX-Portable-1.0.0.zip` + `SHA256SUMS.txt`):**
+- **Build full release (`MCNX-Setup-1.0.0.exe` + `MCNX-Portable-1.0.0.zip` + `SHA256SUMS.txt`):**
   ```powershell
   .\installer\build_release.ps1
   ```
 
 ---
 
-## Código aberto, licença e créditos
+## Open Source, License & Attribution
 
-- **100% Código Aberto ([Apache License 2.0](LICENSE)):** qualquer pessoa pode estudar, auditar, modificar e criar sua própria versão ou fork do **MCNX**.
-- **Projeto Oficial:** este é o repositório oficial do **MCNX**, criado por **[@istefanexo](https://github.com/istefanexo)**.
-- **Atribuição obrigatória (`NOTICE`):** conforme a **Seção 4 da Apache License 2.0**, toda cópia, fork, derivação ou redistribuição (em código-fonte ou compilado) **deve manter os arquivos `LICENSE` e `NOTICE` e os avisos de copyright/autoria creditando `istefanexo` (`https://github.com/istefanexo`)**. Remover, ocultar ou omitir os créditos de autoria viola a licença e os direitos autorais do autor.
-- **Aviso de terceiros:** projeto open-source independente, sem vínculo com Mojang AB, Microsoft Corporation, FabricMC, Modrinth ou CurseForge. Respeite o EULA do Minecraft.
+- **100% Open Source ([Apache License 2.0](LICENSE)):** anyone is free to study, audit, modify, and build derivative works or forks from **MCNX**.
+- **Official Project:** this is the official **MCNX** repository, created by **[@istefanexo](https://github.com/istefanexo)**.
+- **Mandatory Attribution (`NOTICE`):** under **Section 4 of the Apache License 2.0**, any copy, fork, derivative work, or redistributed binary **must preserve the `LICENSE` and `NOTICE` files and all original copyright/attribution notices crediting `istefanexo` (`https://github.com/istefanexo`)**. Removing, hiding, or omitting attribution violates the license and the author's copyright.
+- **Third-Party Disclaimer:** independent open-source project not affiliated with Mojang AB, Microsoft Corporation, FabricMC, Modrinth, or CurseForge. Please respect the Minecraft EULA.
