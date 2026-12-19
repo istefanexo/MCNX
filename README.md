@@ -117,12 +117,17 @@ Nexo.exe / MCNX-Mini.exe  (PyInstaller, onefile/windowed)
   pip install -r requirements.txt
   python nexo_app.py
   ```
-- **Para gerar o exe:**
+- **Para gerar a release v1.0 completa (Instalador `Nexo-Setup-1.0.0.exe` + `Nexo-Portable-1.0.0.zip` + `SHA256SUMS.txt`):**
+  ```powershell
+  .\installer\build_release.ps1
+  ```
+- **Para gerar apenas o executável:**
   ```powershell
   pip install pyinstaller
   python -m PyInstaller --noconfirm --clean Nexo.spec
   copy dist\Nexo.exe Nexo.exe
   ```
+- **Modo Portátil:** basta manter um arquivo `nexo-portable.flag` (ou uma pasta `Nexo-Data/`) ao lado de `Nexo.exe` — todas as configurações, conta (cifrada por DPAPI), caches e logs passam a ser salvos localmente em `./Nexo-Data/`.
 - **Selftest:** `Nexo.exe --selftest` grava `logs/dnd-selftest.json` validando WebView2, assets e versões.
 
 ---

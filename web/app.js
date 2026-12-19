@@ -62,6 +62,18 @@
       theme_crimson_desc: "Carmesim · Dourado",
       theme_emerald_name: "Esmeralda Craft",
       theme_emerald_desc: "Obsidiana · Esmeralda",
+      portable_badge: "Portátil",
+      step_version: "Versão",
+      step_launch: "Abrir",
+      chip_fps: "⚡ Otimização FPS",
+      chip_shaders: "✨ Shaders Populares",
+      chip_map: "🗺️ Minimapa",
+      chip_qol: "🔍 Zoom & QoL",
+      ram_ideal: "Ideal · Recomendado",
+      ram_low: "Econômico",
+      ram_high: "Alto · deixe folga p/ Windows",
+      confirm_saves_safe: "Seus mundos (saves) e servidores não serão apagados.",
+      delete_confirm_btn: "Excluir versão",
     },
     en: {
       subtitle: "Minecraft without launcher", nav_play: "Play", nav_content: "Content",
@@ -121,6 +133,18 @@
       theme_crimson_desc: "Crimson · Gold glow",
       theme_emerald_name: "Craft Emerald",
       theme_emerald_desc: "Obsidian · Emerald",
+      portable_badge: "Portable",
+      step_version: "Version",
+      step_launch: "Launch",
+      chip_fps: "⚡ FPS Boost",
+      chip_shaders: "✨ Popular Shaders",
+      chip_map: "🗺️ Minimap",
+      chip_qol: "🔍 Zoom & QoL",
+      ram_ideal: "Ideal · Recommended",
+      ram_low: "Light",
+      ram_high: "High · leave room for Windows",
+      confirm_saves_safe: "Your worlds (saves) and servers will NOT be deleted.",
+      delete_confirm_btn: "Delete version",
     },
   };
 
@@ -292,9 +316,24 @@
     list.forEach((it) => {
       const card = document.createElement("div");
       card.className = "qp-item";
-      card.innerHTML = `<div class="qp-info"><div class="qp-name"></div><div class="qp-sub"></div></div>`;
-      card.querySelector(".qp-name").textContent = it.title;
-      card.querySelector(".qp-sub").textContent = it.sub;
+      const left = document.createElement("div");
+      left.style.cssText = "display:flex;align-items:center;gap:10px;min-width:0;flex:1";
+      const ico = document.createElement("div");
+      ico.className = "qp-icon " + (it.kind === "world" ? "world" : "server");
+      ico.innerHTML = it.kind === "world"
+        ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>`
+        : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`;
+      const info = document.createElement("div");
+      info.className = "qp-info";
+      const nm = document.createElement("div");
+      nm.className = "qp-name";
+      nm.textContent = it.title;
+      const sb = document.createElement("div");
+      sb.className = "qp-sub";
+      sb.textContent = it.sub;
+      info.append(nm, sb);
+      left.append(ico, info);
+      card.appendChild(left);
       const btn = document.createElement("button");
       btn.className = "btn btn-sm btn-primary";
       btn.textContent = tr("join_btn");
@@ -348,8 +387,10 @@
   async function refreshContent() {
     const e = selectedEntry();
     const base = e ? e.base : "";
+    if (S.content && S.content._base === base) renderContentView();
     const res = await api().list_content(base);
     if (res) {
+      res._base = base;
       S.content = res;
       S.quickWorlds = res.worlds || [];
       S.quickServers = res.servers || [];
@@ -655,10 +696,17 @@
       row.className = "item-row";
       row.innerHTML = `<div class="item-info"><div class="item-title"></div><div class="item-sub"></div></div>`;
       row.querySelector(".item-title").textContent = h.title;
-      const srcTag = h.source === "curseforge" ? `<span class="tag cf">CurseForge</span>` : `<span class="tag opt">Modrinth</span>`;
       const sub = row.querySelector(".item-sub");
-      sub.innerHTML = `${srcTag}<span>${fmtDownloads(h.downloads)} ↓</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>`;
-      sub.lastElementChild.textContent = h.description || h.author || "";
+      sub.textContent = "";
+      const tag = document.createElement("span");
+      tag.className = h.source === "curseforge" ? "tag cf" : "tag opt";
+      tag.textContent = h.source === "curseforge" ? "CurseForge" : "Modrinth";
+      const dl = document.createElement("span");
+      dl.textContent = `${fmtDownloads(Number(h.downloads) || 0)} ↓`;
+      const desc = document.createElement("span");
+      desc.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      desc.textContent = h.description || h.author || "";
+      sub.append(tag, dl, desc);
 
       const b = document.createElement("button");
       b.className = "btn btn-sm btn-primary";
@@ -874,6 +922,22 @@
     });
   }
 
+  function updateRamPill(gb) {
+    const pill = $("set-ram-pill");
+    if (!pill) return;
+    const val = Number(gb) || 4;
+    if (val > Math.max(8, Math.floor(S.maxRam * 0.65))) {
+      pill.textContent = tr("ram_high");
+      pill.className = "ram-pill warn";
+    } else if (val >= 4 && val <= 8) {
+      pill.textContent = tr("ram_ideal");
+      pill.className = "ram-pill";
+    } else {
+      pill.textContent = tr("ram_low");
+      pill.className = "ram-pill low";
+    }
+  }
+
   // ---- CONFIGURAÇÕES ----
   function renderSettingsUI() {
     const st = S.settings;
@@ -883,6 +947,7 @@
     const pct = S.maxRam <= 2 ? 0 : ((slider.value - 2) / (S.maxRam - 2)) * 100;
     slider.style.setProperty("--pct", pct + "%");
     $("set-mem-val").textContent = `${slider.value} GB`;
+    updateRamPill(slider.value);
     $("set-max-ram").textContent = `${S.maxRam} GB`;
     $("set-pc-ram").textContent = (S.settings.lang === "pt" ? "PC: " : "PC: ") + `${S.maxRam} GB RAM`;
 
@@ -925,12 +990,25 @@
       const box = $("progress-box");
       const fill = $("progress-fill");
       const txt = $("progress-text");
+      const stepsEl = $("launch-steps");
+      const stageOrder = ["version", "fabric", "java", "mods", "launch"];
+      const stg = d.stage || "";
       if (d.mode === "hidden" && !d.text) {
         box.classList.remove("visible");
+        if (stepsEl) stepsEl.style.display = "none";
       } else {
         box.classList.add("visible");
         txt.textContent = d.text || "";
         txt.className = "progress-text " + (d.tone || "");
+        if (stepsEl && stg) {
+          stepsEl.style.display = "flex";
+          const curIdx = stg === "done" ? stageOrder.length : stageOrder.indexOf(stg);
+          stepsEl.querySelectorAll(".l-step").forEach((el) => {
+            const idx = stageOrder.indexOf(el.dataset.stage);
+            el.classList.toggle("done", curIdx > idx);
+            el.classList.toggle("active", curIdx === idx);
+          });
+        }
         if (d.mode === "indeterminate") {
           fill.className = "progress-fill indet";
           fill.style.width = "";
@@ -997,7 +1075,15 @@
   function bindEvents() {
     document.querySelectorAll(".nav-item").forEach((b) => b.onclick = () => switchView(b.dataset.view));
     $("btn-min").onclick = () => api().minimize();
+    $("btn-max").onclick = () => api().toggle_maximize();
+    $("topbar").ondblclick = (ev) => {
+      if (!ev.target.closest(".win-controls")) api().toggle_maximize();
+    };
     $("btn-close").onclick = () => api().close();
+    // Bloqueia menu de contexto padrao do browser exceto em inputs e console
+    window.addEventListener("contextmenu", (ev) => {
+      if (!ev.target.closest("input, textarea, .console-pre, .code-pill")) ev.preventDefault();
+    });
     $("sidebar-account-btn").onclick = async () => {
       const r = await api().toggle_offline();
       if (r) { S.offline = r.offline; S.account = r.account; renderAccountUI(); }
@@ -1036,13 +1122,30 @@
       if (r && r.ok) showToast((r.installed || []).join(", "), "ok");
       else if (r && r.errors && r.errors.length) showToast(r.errors[0], "err");
     };
-    $("btn-delete-ver").onclick = async () => {
+    let pendingDeleteBase = null;
+    const closeConfirm = () => { pendingDeleteBase = null; $("modal-confirm").classList.remove("open"); };
+    $("btn-close-confirm").onclick = closeConfirm;
+    $("btn-confirm-cancel").onclick = closeConfirm;
+    $("btn-confirm-ok").onclick = async () => {
+      const base = pendingDeleteBase;
+      closeConfirm();
+      if (!base) return;
+      const r = await api().delete_version(base);
+      if (r && r.ok) {
+        S.entries = r.entries;
+        renderPlayHero();
+        showToast(S.settings.lang === "pt" ? `Versão ${base} excluída.` : `Version ${base} deleted.`, "ok");
+      } else if (r && r.error) showToast(r.error, "err");
+    };
+    $("btn-delete-ver").onclick = () => {
       const e = selectedEntry();
       if (!e || !e.installed) return;
-      if (!confirm(S.settings.lang === "pt" ? `Excluir a versão ${e.base} e seus mods arquivados? (Seus mundos não são tocados)` : `Delete version ${e.base} and its archived mods? (Your saves are untouched)`)) return;
-      const r = await api().delete_version(e.base);
-      if (r && r.ok) { S.entries = r.entries; renderPlayHero(); showToast(`Versão ${e.base} excluída.`, "ok"); }
-      else if (r && r.error) showToast(r.error, "err");
+      pendingDeleteBase = e.base;
+      $("confirm-title").textContent = S.settings.lang === "pt" ? `Excluir Minecraft ${e.base}?` : `Delete Minecraft ${e.base}?`;
+      $("confirm-body").textContent = S.settings.lang === "pt"
+        ? `Isso remove os arquivos da versão ${e.base}, o perfil Fabric e os mods arquivados em Mods Ver/${e.base}. Você poderá baixá-la de novo quando quiser.`
+        : `This removes ${e.base} game files, its Fabric profile, and archived mods in Mods Ver/${e.base}. You can re-download it anytime.`;
+      $("modal-confirm").classList.add("open");
     };
     $("btn-qp-all").onclick = () => { S.contentTab = "worlds"; switchView("content"); };
 
@@ -1066,6 +1169,16 @@
     });
     $("btn-explore-go").onclick = runExploreSearch;
     $("explore-query").onkeydown = (ev) => { if (ev.key === "Enter") runExploreSearch(); };
+    document.querySelectorAll("#explore-chips .chip-btn").forEach((b) => {
+      b.onclick = () => {
+        const pt = b.dataset.t || "mod";
+        S.exploreType = pt;
+        document.querySelectorAll("#explore-type button").forEach((x) => x.classList.toggle("active", x.dataset.ptype === pt));
+        $("explore-source").style.display = pt === "mod" ? "inline-flex" : "none";
+        $("explore-query").value = b.dataset.q || "";
+        runExploreSearch();
+      };
+    });
 
     // Skin
     document.querySelectorAll("#skin-variant-seg button").forEach((b) => {
@@ -1092,6 +1205,7 @@
       const pct = S.maxRam <= 2 ? 0 : ((memSlider.value - 2) / (S.maxRam - 2)) * 100;
       memSlider.style.setProperty("--pct", pct + "%");
       $("set-mem-val").textContent = `${memSlider.value} GB`;
+      updateRamPill(memSlider.value);
     };
     memSlider.onchange = () => saveSetting("memory_gb", Number(memSlider.value));
     document.querySelectorAll("#set-jvm-seg button").forEach((b) => b.onclick = () => saveSetting("jvm_profile", b.dataset.jvm));
@@ -1205,11 +1319,14 @@
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         $("modal-versions").classList.remove("open");
+        $("modal-confirm").classList.remove("open");
         if ($("modal-login").classList.contains("open")) closeLogin();
       } else if (e.ctrlKey && e.key === ",") {
         e.preventDefault(); switchView(S.view === "settings" ? "play" : "settings");
       } else if (e.ctrlKey && e.key.toLowerCase() === "k") {
         e.preventDefault(); $("btn-open-versions").click();
+      } else if (e.ctrlKey && e.key.toLowerCase() === "l") {
+        e.preventDefault(); switchView("play"); $("btn-toggle-console").click();
       } else if (e.ctrlKey && e.key.toLowerCase() === "f") {
         e.preventDefault(); switchView("explore"); setTimeout(() => $("explore-query").focus(), 40);
       }
@@ -1229,6 +1346,8 @@
     S.quickWorlds = boot.quick_worlds || [];
     S.quickServers = boot.quick_servers || [];
     S.logs = boot.logs || [];
+    if (boot.app_version) $("brand-ver").textContent = "v" + boot.app_version;
+    $("brand-portable").style.display = boot.portable ? "" : "none";
     if (boot.logo_b64) $("brand-logo").src = "data:image/png;base64," + boot.logo_b64;
     if (boot.avatar_b64) $("sidebar-avatar").src = "data:image/png;base64," + boot.avatar_b64;
     $("console-pre").textContent = S.logs.join("\n");

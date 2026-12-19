@@ -14,7 +14,7 @@
       <div class="brand pywebview-drag-region">
         <img id="brand-logo" alt="Nexo" />
         <div>
-          <div class="brand-name">Nexo</div>
+          <div class="brand-name">Nexo <span class="ver-pill" id="brand-ver">v1.0</span><span class="ver-pill port" id="brand-portable" style="display:none" data-i18n="portable_badge">Portátil</span></div>
           <div class="brand-sub" data-i18n="subtitle">Minecraft sem launcher</div>
         </div>
       </div>
@@ -57,11 +57,14 @@
 
     <!-- Coluna principal -->
     <main class="main">
-      <header class="topbar pywebview-drag-region">
+      <header class="topbar pywebview-drag-region" id="topbar">
         <div class="topbar-title" id="topbar-title">Jogar</div>
         <div class="win-controls">
           <button class="win-btn" id="btn-min" title="Minimizar">
             <svg width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6"><line x1="3" y1="8" x2="13" y2="8"/></svg>
+          </button>
+          <button class="win-btn" id="btn-max" title="Maximizar / Restaurar">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="10" height="10" rx="1.6"/></svg>
           </button>
           <button class="win-btn close" id="btn-close" title="Fechar">
             <svg width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>
@@ -87,7 +90,10 @@
                 <span class="v-main" id="play-v-title">Carregando…</span>
                 <span class="v-meta" id="play-v-meta"></span>
               </div>
-              <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="5 8 10 13 15 8"/></svg>
+              <div style="display:flex; align-items:center; gap:8px">
+                <span class="kbd-hint">Ctrl+K</span>
+                <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="5 8 10 13 15 8"/></svg>
+              </div>
             </button>
 
             <button class="btn btn-primary btn-play" id="btn-play">
@@ -96,6 +102,13 @@
             </button>
 
             <div class="progress-box" id="progress-box">
+              <div class="launch-steps" id="launch-steps" style="display:none">
+                <div class="l-step" data-stage="version"><span class="l-dot"></span><span data-i18n="step_version">Versão</span></div>
+                <div class="l-step" data-stage="fabric"><span class="l-dot"></span><span>Fabric</span></div>
+                <div class="l-step" data-stage="java"><span class="l-dot"></span><span>Java</span></div>
+                <div class="l-step" data-stage="mods"><span class="l-dot"></span><span>Mods</span></div>
+                <div class="l-step" data-stage="launch"><span class="l-dot"></span><span data-i18n="step_launch">Abrir</span></div>
+              </div>
               <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
               <div class="progress-text" id="progress-text"></div>
             </div>
@@ -163,6 +176,12 @@
             </div>
             <button class="btn btn-primary" id="btn-explore-go" data-i18n="search">Buscar</button>
           </div>
+          <div class="quick-chips" id="explore-chips">
+            <button class="chip-btn" data-q="sodium" data-t="mod" data-i18n="chip_fps">⚡ Otimização FPS</button>
+            <button class="chip-btn" data-q="complementary" data-t="shader" data-i18n="chip_shaders">✨ Shaders Populares</button>
+            <button class="chip-btn" data-q="xaero" data-t="mod" data-i18n="chip_map">🗺️ Minimapa</button>
+            <button class="chip-btn" data-q="zoomify" data-t="mod" data-i18n="chip_qol">🔍 Zoom & QoL</button>
+          </div>
           <div class="list-stack" id="explore-list">
             <div class="empty-state" data-i18n="explore_hint">Digite o nome de um mod, shader ou textura para buscar no Modrinth e CurseForge.</div>
           </div>
@@ -222,7 +241,10 @@
             <div class="card">
               <div class="row-between" style="margin-bottom:8px">
                 <div class="section-label" style="margin:0" data-i18n="mem_section">Memória RAM do Minecraft</div>
-                <div style="font-size:14px; font-weight:700; color:var(--accent)" id="set-mem-val">4 GB</div>
+                <div style="display:flex; align-items:center; gap:8px">
+                  <span class="ram-pill" id="set-ram-pill">Recomendado</span>
+                  <div style="font-size:14px; font-weight:700; color:var(--accent)" id="set-mem-val">4 GB</div>
+                </div>
               </div>
               <input type="range" class="mac-slider" id="set-mem-slider" min="2" max="16" value="4" />
               <div class="row-between" style="font-size:11px; color:var(--txt-3); margin-top:5px">
@@ -391,6 +413,25 @@
         <button class="btn" id="btn-login-copy" style="display:none" data-i18n="copy_code">Copiar código</button>
         <button class="btn btn-primary" id="btn-login-open" style="display:none" data-i18n="open_browser">Abrir navegador</button>
         <button class="btn" id="btn-login-cancel" data-i18n="cancel">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Confirmação Segura de Exclusão (Loss Aversion / Slip Prevention) -->
+  <div class="modal-backdrop" id="modal-confirm">
+    <div class="modal" style="width:420px">
+      <div class="row-between">
+        <div style="font-size:15px; font-weight:700" id="confirm-title">Excluir versão?</div>
+        <button class="win-btn" id="btn-close-confirm">✕</button>
+      </div>
+      <div style="font-size:12.5px; color:var(--txt-2); line-height:1.5" id="confirm-body"></div>
+      <div class="safe-note" id="confirm-safe-note">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        <span data-i18n="confirm_saves_safe">Seus mundos (saves) e servidores não serão apagados.</span>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px">
+        <button class="btn" id="btn-confirm-cancel" data-i18n="cancel">Cancelar</button>
+        <button class="btn btn-danger" id="btn-confirm-ok" data-i18n="delete_confirm_btn">Excluir versão</button>
       </div>
     </div>
   </div>

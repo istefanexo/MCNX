@@ -74,4 +74,5 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon=[os.path.join(ROOT, 'nexo.ico')],
+    version=os.path.join(ROOT, 'installer', 'version_info.txt'),
 )

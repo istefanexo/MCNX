@@ -285,6 +285,19 @@ class TestMcnxNetworkAndParallelClasspath(unittest.TestCase):
                     mcnx._save_secret_json(target, {"access_token": "secret"})
             self.assertFalse(target.exists())
 
+    def test_portable_mode_detection(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            fake_exe = d / "Nexo.exe"
+            fake_exe.write_bytes(b"")
+            with mock.patch.dict(os.environ, {}, clear=False), \
+                 mock.patch.object(mcnx.sys, "frozen", True, create=True), \
+                 mock.patch.object(mcnx.sys, "executable", str(fake_exe)):
+                os.environ.pop("MCNX_HOME", None)
+                self.assertIsNone(mcnx._detect_portable_root())
+                (d / "nexo-portable.flag").write_text("portable=1", encoding="utf-8")
+                self.assertEqual(mcnx._detect_portable_root(), d / "Nexo-Data")
+
     def test_build_classpath_parallel_preserves_order_and_dedup(self):
         with tempfile.TemporaryDirectory() as td:
             mc_dir = Path(td)

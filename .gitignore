@@ -12,6 +12,7 @@ dist/
 *.bak-*
 _archive_backups/
 .texcache/
+release/
 
 # Local IDE / OS files
 .vscode/

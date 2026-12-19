@@ -123,8 +123,75 @@ input { user-select: text; -webkit-user-select: text; }
   padding: 4px 6px 14px;
 }
 .brand img { width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0; }
-.brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; display: flex; align-items: center; gap: 6px; }
+.ver-pill {
+  font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 5px;
+  background: rgba(var(--accent-rgb), 0.16); color: var(--accent); letter-spacing: 0.02em;
+}
+.ver-pill.port { background: rgba(48, 209, 88, 0.16); color: var(--green); }
 .brand-sub { font-size: 11px; color: var(--txt-3); }
+
+.kbd-hint {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  padding: 2px 6px; border-radius: 5px;
+  background: var(--badge-bg); color: var(--txt-3);
+  border: 1px solid var(--hairline);
+}
+
+/* Goal-Gradient Launch Stepper */
+.launch-steps {
+  display: flex; align-items: center; gap: 4px; margin-bottom: 8px;
+}
+.l-step {
+  flex: 1; display: flex; align-items: center; gap: 5px;
+  font-size: 10.5px; font-weight: 600; color: var(--txt-3);
+  padding: 3px 6px; border-radius: 6px; background: var(--badge-bg);
+  transition: background 160ms var(--ease), color 160ms var(--ease);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.l-step .l-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--txt-3); flex-shrink: 0; }
+.l-step.active { background: rgba(var(--accent-rgb), 0.18); color: var(--txt); }
+.l-step.active .l-dot { background: var(--accent); box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.65); }
+.l-step.done { color: var(--green); background: rgba(48, 209, 88, 0.12); }
+.l-step.done .l-dot { background: var(--green); }
+
+/* Quick discovery chips (Hick's Law + Recognition over Recall) */
+.quick-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chip-btn {
+  border: 1px solid var(--hairline); background: var(--surface);
+  color: var(--txt-2); font-size: 11.5px; font-weight: 600;
+  padding: 4px 10px; border-radius: 99px; cursor: pointer;
+  transition: background 130ms var(--ease), color 130ms var(--ease), border-color 130ms var(--ease);
+}
+.chip-btn:hover { background: rgba(var(--accent-rgb), 0.14); color: var(--accent); border-color: rgba(var(--accent-rgb), 0.35); }
+
+/* Choice Architecture RAM Health Pill */
+.ram-pill {
+  font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px;
+  background: rgba(48, 209, 88, 0.15); color: var(--green);
+}
+.ram-pill.warn { background: rgba(255, 159, 10, 0.16); color: var(--amber); }
+.ram-pill.low { background: var(--badge-bg); color: var(--txt-2); }
+
+/* Safe guarantee banner in destructive confirmation modal (Loss Aversion) */
+.safe-note {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 11px; border-radius: 9px; font-size: 12px; font-weight: 500;
+  background: rgba(48, 209, 88, 0.12); border: 1px solid rgba(48, 209, 88, 0.28);
+  color: var(--green);
+}
+.btn-danger {
+  background: var(--red); border-color: rgba(255,255,255,0.12); color: #fff;
+}
+.btn-danger:hover:not(:disabled) { filter: brightness(1.08); }
+
+/* Quick Play icon badge */
+.qp-icon {
+  width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+  display: grid; place-items: center;
+  background: rgba(var(--accent-rgb), 0.12); color: var(--accent);
+}
+.qp-icon.world { background: rgba(48, 209, 88, 0.13); color: var(--green); }
 
 .nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .nav-item {
@@ -350,6 +417,7 @@ input { user-select: text; -webkit-user-select: text; }
   padding: 10px 13px; border-radius: 10px;
   background: var(--surface); border: 1px solid var(--hairline);
   transition: background 120ms var(--ease), opacity 140ms var(--ease);
+  content-visibility: auto; contain-intrinsic-size: 54px;
 }
 .item-row:hover { background: var(--surface-2); }
 .item-row.disabled { opacity: 0.56; }
@@ -440,6 +508,7 @@ input[type="range"].mac-slider::-webkit-slider-thumb {
   display: flex; align-items: center; justify-content: space-between;
   padding: 8px 11px; border-radius: 8px; cursor: pointer;
   border: 1px solid transparent; background: transparent; color: var(--txt); text-align: left;
+  content-visibility: auto; contain-intrinsic-size: 38px;
 }
 .ver-row:hover { background: var(--hover-tint); }
 .ver-row.selected { background: rgba(var(--accent-rgb), 0.16); border-color: rgba(var(--accent-rgb), 0.38); }

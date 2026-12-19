@@ -185,8 +185,8 @@ class NexoApi:
             self._busy = bool(val)
         self._emit("busy", {"busy": bool(val)})
 
-    def _progress(self, mode, frac=0.0, text="", tone="normal"):
-        self._emit("progress", {"mode": mode, "frac": float(frac or 0.0), "text": text, "tone": tone})
+    def _progress(self, mode, frac=0.0, text="", tone="normal", stage=""):
+        self._emit("progress", {"mode": mode, "frac": float(frac or 0.0), "text": text, "tone": tone, "stage": stage})
 
     # ------------------------------------------------------------------ #
     # Controles de janela
@@ -198,6 +198,20 @@ class NexoApi:
             except Exception:
                 pass
         return True
+
+    def toggle_maximize(self):
+        if self._window is not None:
+            try:
+                if getattr(self, "_is_maximized", False):
+                    self._window.restore()
+                    self._is_maximized = False
+                else:
+                    self._window.maximize()
+                    self._is_maximized = True
+                return {"maximized": bool(self._is_maximized)}
+            except Exception:
+                pass
+        return {"maximized": False}
 
     def close(self):
         if self._login_cancel is not None:
@@ -274,6 +288,8 @@ class NexoApi:
         threading.Thread(target=self._bg_sync_avatar, daemon=True).start()
         self._log("Nexo pronto. %d versões listadas." % len(entries))
         return {
+            "app_version": getattr(mcnx, "LAUNCHER_VERSION", "1.0.0"),
+            "portable": bool(getattr(mcnx, "IS_PORTABLE", False)),
             "settings": st,
             "max_ram_gb": int(nexo_core._total_ram_gb()),
             "offline": bool(self._offline),
@@ -529,7 +545,7 @@ class NexoApi:
         }
         self._set_busy(True)
         self._emit("play_error", None)
-        self._progress("indeterminate", 0.0, "Preparando…" if snap["lang"] == "pt" else "Preparing…")
+        self._progress("indeterminate", 0.0, "Preparando…" if snap["lang"] == "pt" else "Preparing…", stage="version")
         threading.Thread(target=self._play_worker, args=(base, snap), daemon=True).start()
         return {"ok": True}
 
@@ -559,11 +575,13 @@ class NexoApi:
         try:
             def _lib_prog(done, tot, _fn=""):
                 self._progress("determinate", done / max(1, tot),
-                               ("Baixando bibliotecas (%d de %d)…" if pt else "Downloading libraries (%d of %d)…") % (done, tot))
+                               ("Baixando bibliotecas (%d de %d)…" if pt else "Downloading libraries (%d of %d)…") % (done, tot),
+                               stage="version")
 
             def _ast_prog(done, tot, _fn=""):
                 self._progress("determinate", done / max(1, tot),
-                               ("Baixando recursos (%d de %d)…" if pt else "Downloading assets (%d of %d)…") % (done, tot))
+                               ("Baixando recursos (%d de %d)…" if pt else "Downloading assets (%d of %d)…") % (done, tot),
+                               stage="version")
 
             options = {
                 "quiet": True,
@@ -600,13 +618,13 @@ class NexoApi:
                 final_id = version
             else:
                 if not vanilla_jar.exists():
-                    self._progress("indeterminate", 0.0, "Baixando arquivos do jogo…" if pt else "Downloading game files…")
+                    self._progress("indeterminate", 0.0, "Baixando arquivos do jogo…" if pt else "Downloading game files…", stage="version")
                     self._log("Primeira vez da %s: baixando base e recursos em paralelo..." % version)
                     vchain = mcnx.version_chain(MC_DIR, version)
                     mcnx.build_classpath(MC_DIR, vchain, version, quiet=True, progress_cb=_lib_prog)
                     n_ast = mcnx.ensure_assets(MC_DIR, vchain, quiet=True, progress_cb=_ast_prog)
                     self._log("Base %s pronta (%d recursos baixados)." % (version, n_ast))
-                self._progress("indeterminate", 0.0, "Preparando Fabric…" if pt else "Preparing Fabric…")
+                self._progress("indeterminate", 0.0, "Preparando Fabric…" if pt else "Preparing Fabric…", stage="fabric")
                 fabric_id = nexo_core.find_fabric_profile(version)
                 if not fabric_id:
                     try:
@@ -630,7 +648,8 @@ class NexoApi:
             except Exception:
                 major = mcnx_v3.java_major_from_component(comp, version)
                 self._progress("indeterminate", 0.0,
-                               ("Baixando Java %d oficial…" if pt else "Downloading official Java %d…") % major)
+                               ("Baixando Java %d oficial…" if pt else "Downloading official Java %d…") % major,
+                               stage="java")
                 mcnx_v3.ensure_java_runtime(major, log=self._log)
                 mcnx.find_java(comp, MC_DIR)
 
@@ -651,7 +670,8 @@ class NexoApi:
                         slug = futs[fut]
                         done_n += 1
                         self._progress("determinate", done_n / max(1, len(slugs)),
-                                       ("Verificando mods (%d de %d)…" if pt else "Checking mods (%d of %d)…") % (done_n, len(slugs)))
+                                       ("Verificando mods (%d de %d)…" if pt else "Checking mods (%d of %d)…") % (done_n, len(slugs)),
+                                       stage="mods")
                         try:
                             res = fut.result()
                             if res:
@@ -679,7 +699,7 @@ class NexoApi:
                             break
 
                 if downloaded_by_slug:
-                    self._progress("indeterminate", 0.0, "Resolvendo conflitos…" if pt else "Resolving conflicts…")
+                    self._progress("indeterminate", 0.0, "Resolvendo conflitos…" if pt else "Resolving conflicts…", stage="mods")
                     downloaded_by_slug, ok_res = nexo_core.resolve_conflicts(
                         downloaded_by_slug, slugs, version, archive, self._log, allow_pre=ap
                     )
@@ -695,7 +715,7 @@ class NexoApi:
                                        else "Mod conflict detected before launch — check Details.")
 
             # Abrir Minecraft
-            self._progress("indeterminate", 0.0, "Abrindo Minecraft…" if pt else "Opening Minecraft…")
+            self._progress("indeterminate", 0.0, "Abrindo Minecraft…" if pt else "Opening Minecraft…", stage="launch")
             proc, log_path = nexo_core.launch_process(final_id, dict(account), options, "gui-launch")
             self._log("Minecraft %s iniciado%s." % (version, " (Fabric)" if fabric_id else " (Vanilla)"))
             deadline = time.time() + 1.0
@@ -716,9 +736,9 @@ class NexoApi:
 
             self._emit("manifest_updated", {"entries": self._enrich_entries(self._build_entries_local())})
             if warn_offline:
-                self._progress("hidden", 1.0, "Aberto em modo Offline" if pt else "Opened in Offline mode", tone="amber")
+                self._progress("hidden", 1.0, "Aberto em modo Offline" if pt else "Opened in Offline mode", tone="amber", stage="done")
             else:
-                self._progress("hidden", 1.0, "Minecraft aberto!" if pt else "Minecraft opened!", tone="green")
+                self._progress("hidden", 1.0, "Minecraft aberto!" if pt else "Minecraft opened!", tone="green", stage="done")
             if snap["close_on_launch"]:
                 time.sleep(0.35)
                 self.close()

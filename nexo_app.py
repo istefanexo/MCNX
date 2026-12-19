@@ -16,6 +16,7 @@ import os
 import sys
 from pathlib import Path
 
+__version__ = "1.0.0"
 __author__ = "istefanexo"
 __url__ = "https://github.com/istefanexo"
 __license__ = "Apache-2.0"
@@ -77,8 +78,17 @@ def _selftest():
 
 
 def main():
+    if "--version" in sys.argv:
+        print("Nexo %s" % __version__)
+        return 0
     if "--dnd-selftest" in sys.argv or "--selftest" in sys.argv:
         return _selftest()
+
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("istefanexo.Nexo.1.0")
+    except Exception:
+        pass
 
     import webview
     from webview.dom import DOMEventHandler

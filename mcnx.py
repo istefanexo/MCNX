@@ -47,17 +47,33 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 APP_NAME = "MCNX"
-LAUNCHER_BRAND = "mcnx"
-LAUNCHER_VERSION = "1.0"
+LAUNCHER_BRAND = "Nexo"
+LAUNCHER_VERSION = "1.0.0"
 
 # Client ID publico do Prism Launcher (usado para o fluxo de device code).
 MSA_CLIENT_ID = "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"
 MSA_SCOPE = "XboxLive.signin offline_access"
 DEVICE_CODE_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode"
 TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"
-USER_AGENT = "%s/%s (Minecraft no-launcher)" % (APP_NAME, LAUNCHER_VERSION)
+USER_AGENT = "%s/%s (Minecraft no-launcher)" % (LAUNCHER_BRAND, LAUNCHER_VERSION)
 
-HOME = Path(os.environ.get("MCNX_HOME") or (Path(os.environ["LOCALAPPDATA"]) / APP_NAME))
+
+def _detect_portable_root():
+    """Ativa modo Portatil quando 'nexo-portable.flag' ou 'Nexo-Data/' existe ao lado do executavel."""
+    if os.environ.get("MCNX_HOME"):
+        return None
+    try:
+        base_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+        if (base_dir / "nexo-portable.flag").is_file() or (base_dir / "Nexo-Data").is_dir():
+            return base_dir / "Nexo-Data"
+    except Exception:
+        pass
+    return None
+
+
+_PORTABLE_HOME = _detect_portable_root()
+IS_PORTABLE = _PORTABLE_HOME is not None
+HOME = _PORTABLE_HOME if IS_PORTABLE else Path(os.environ.get("MCNX_HOME") or (Path(os.environ["LOCALAPPDATA"]) / APP_NAME))
 MC_DIR = Path(os.environ.get("MCNX_MC_DIR") or (Path(os.environ["APPDATA"]) / ".minecraft"))
 DATA_DIR = HOME / "data"
 ACCOUNT_FILE = HOME / "account.json"
