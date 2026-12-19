@@ -287,7 +287,7 @@ class TestMcnxNetworkAndParallelClasspath(unittest.TestCase):
 
     def test_portable_mode_detection(self):
         with tempfile.TemporaryDirectory() as td:
-            d = Path(td)
+            d = Path(td).resolve()
             fake_exe = d / "MCNX.exe"
             fake_exe.write_bytes(b"")
             with mock.patch.dict(os.environ, {}, clear=False), \

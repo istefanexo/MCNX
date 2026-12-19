@@ -64,10 +64,10 @@ $IsccCandidates = @(@(
 
 if ($IsccCandidates.Count -gt 0) {
     $Iscc = $IsccCandidates[0]
-    & $Iscc (Join-Path $Root "installer\MCNX.iss")
+    & $Iscc "/DMyAppVersion=$Version" (Join-Path $Root "installer\MCNX.iss")
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed" }
 } else {
-    Write-Warning "ISCC.exe (Inno Setup 6) not found — skipped Setup .exe generation."
+    throw "ISCC.exe (Inno Setup 6) not found — Setup .exe was not generated."
 }
 
 Write-Host "==> 6. Writing SHA256SUMS.txt..."

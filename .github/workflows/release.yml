@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build Setup, Portable & SHA256SUMS
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.inputs.tag }}"
+          if (-not $tag) { $tag = "${{ github.ref_name }}" }
+          $ver = $tag.TrimStart('v')
+          echo "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append
+          echo "RELEASE_VER=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append
+          .\installer\build_release.ps1 -Version $ver
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          $ver = $env:RELEASE_VER
+          $notes = @"
+          ## MCNX $tag — Official Release
+
+          Fast, lightweight, 100% open-source launcher for **Minecraft: Java Edition** on Windows — zero intro, zero clutter.
+
+          ### Highlights
+          - **1-click play** in **Fabric + Optimization Mods** or pure **Vanilla** (1.12.2 to latest)
+          - **Automatic Modrinth optimization** (SHA-512 verified + automatic conflict resolution) & 4-tab Content Manager (Mods, Shaders, Resource Packs, Worlds)
+          - **Quick Play** for worlds & servers + **1-click ``.zip`` backups** + **Auto-Java (Temurin)** + **ZGC/G1GC tuning**
+          - **Modern UI (Edge WebView2):** Dark/Light mode, 3 built-in styled themes (*Sakura Anime*, *Tech Armor*, *Craft Emerald*), Custom Theme Creator, **Reduce animations** toggle, Skin manager (Front & Back), English & Portuguese (BR)
+          - **Security:** Windows DPAPI fail-closed token storage, zero tokens in UI/logs, local jar heuristic scanner
+
+          ### Downloads
+          - **``MCNX-Setup-$ver.exe``** — Standard Windows Setup Wizard (English / Portuguese BR, includes uninstaller)
+          - **``MCNX-Portable-$ver.zip``** — Portable edition (extract anywhere; stores data in ``./MCNX-Data/``)
+          - **``SHA256SUMS.txt``** — Official SHA-256 verification checksums
+          "@
+          $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
+          Set-Content -LiteralPath $notesFile -Value $notes -Encoding UTF8
+
+          $files = @(
+            "release\MCNX-Setup-$ver.exe",
+            "release\MCNX-Portable-$ver.zip",
+            "release\SHA256SUMS.txt"
+          )
+
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag 2>&1 | Out-Null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'Stop'
+          if ($exists) {
+            gh release edit $tag --title "MCNX $tag" --notes-file $notesFile
+            gh release upload $tag @files --clobber
+          } else {
+            gh release create $tag @files --title "MCNX $tag" --notes-file $notesFile --latest
+          }

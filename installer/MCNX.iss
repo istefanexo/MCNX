@@ -3,7 +3,9 @@
 ; Official Inno Setup 6 installer script for MCNX v1.0.0
 
 #define MyAppName "MCNX"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
 #define MyAppPublisher "istefanexo"
 #define MyAppURL "https://github.com/istefanexo/MCNX"
 #define MyAppExeName "MCNX.exe"
