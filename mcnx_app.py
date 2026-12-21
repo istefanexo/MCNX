@@ -546,6 +546,20 @@ def _launch_direct_locked(argv, base):
             return 1
         return 0
 
+    # Janela nativa Win32 (abre em ~15 ms, sem carregar .NET/WebView2 no atalho direto)
+    try:
+        import mcnx_splash_win32
+        native_win = mcnx_splash_win32.NativeSplashWindow(
+            bridge, theme, width=_SPLASH_W, height=_SPLASH_H_NORMAL
+        )
+        bridge.attach_window(native_win)
+        ok_native = native_win.show_and_run(on_ready=bridge.launch)
+        if ok_native:
+            snap_end = bridge.get_status()
+            return 1 if snap_end.get("error") and not snap_end.get("done") and not snap_end.get("cancelled") else 0
+    except Exception:
+        pass
+
     loading_path = _resource_path("web/loading.html")
     try:
         import webview
