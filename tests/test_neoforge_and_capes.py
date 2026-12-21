@@ -271,6 +271,18 @@ class TestCapesAndSkin3D(unittest.TestCase):
                 self.assertTrue((mods_root / "sodium-0.9.4.jar").is_file())
                 self.assertFalse((mods_root / "sodium-0.9.2.jar").is_file())
 
+    def test_file_dialog_filters_are_valid_for_pywebview(self):
+        import webview.util as wu
+        for ft in (
+            "Minecraft Files (*.jar;*.zip;*.mrpack)",
+            "All files (*.*)",
+            "Modrinth Modpack (*.mrpack)",
+            "Minecraft Skin PNG (*.png)",
+        ):
+            desc, exts = wu.parse_file_type(ft)
+            self.assertTrue(desc)
+            self.assertTrue(exts)
+
 
 if __name__ == "__main__":
     unittest.main()

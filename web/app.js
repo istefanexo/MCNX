@@ -1767,9 +1767,14 @@
     $("btn-quick-install").onclick = async () => {
       const e = selectedEntry();
       if (S.busy) return;
-      const r = await api().pick_install_files(e ? e.base : "");
-      if (r && r.ok) showToast((r.installed || []).join(", "), "ok");
-      else if (r && r.errors && r.errors.length) showToast(r.errors[0], "err");
+      try {
+        const r = await api().pick_install_files(e ? e.base : "");
+        if (r && r.ok) showToast((r.installed || []).join(", "), "ok");
+        else if (r && r.errors && r.errors.length) showToast(r.errors[0], "err");
+        else if (r && r.error && !r.cancelled) showToast(r.error, "err");
+      } catch (err) {
+        showToast(S.settings.lang === "pt" ? "Não foi possível abrir o seletor de arquivos." : "Could not open file picker.", "err");
+      }
     };
     let pendingDeleteBase = null;
     const closeConfirm = () => { pendingDeleteBase = null; closeModal("modal-confirm"); };

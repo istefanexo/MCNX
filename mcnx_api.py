@@ -1734,7 +1734,7 @@ class McnxApi:
         files = self._window.create_file_dialog(
             webview.FileDialog.OPEN,
             allow_multiple=True,
-            file_types=("Mods / Shaders / Modpacks (*.jar;*.zip;*.mrpack)", "All files (*.*)"),
+            file_types=("Minecraft Files (*.jar;*.zip;*.mrpack)", "All files (*.*)"),
         )
         if not files:
             return {"ok": False, "cancelled": True}
