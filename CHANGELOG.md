@@ -3,6 +3,17 @@
 All notable changes to **MCNX** are documented in this file.  
 Format follows disciplined Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
+## [1.1.2] - 2026-12-21
+
+### Improved
+- **Zero Blank Flash on Startup:** The window now stays hidden until the first UI frame is painted (`hidden=True` + `ui_ready()`), eliminating the brief dark empty window on launch.
+- **Smoother, Faster Launch:** Replaced blocking `native.Invoke` in `set_ui_scale()` with async `BeginInvoke`, cached shortcut status lookups, and deferred non-critical startup checks (`checkAppUpdate` / `refreshBedrock`) out of the first frame.
+- **Zero Idle CPU on 3D Skin:** The 3D skin canvas now renders on demand (0% CPU/GPU while idle) and animates smoothly at 60+ FPS only when dragging or using **Spin**.
+
+> **Resumo (PT-BR):** Abertura sem tela preta/cinza vazia, fim dos engasgos no primeiro frame (`BeginInvoke` + cache de atalho + checagens em segundo plano) e 0% de uso de CPU/GPU na prévia 3D parada.
+
+---
+
 ## [1.1.1] - 2026-12-21
 
 ### New

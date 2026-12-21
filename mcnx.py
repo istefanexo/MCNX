@@ -48,7 +48,7 @@ from pathlib import Path
 
 APP_NAME = "MCNX"
 LAUNCHER_BRAND = "MCNX"
-LAUNCHER_VERSION = "1.1.1"
+LAUNCHER_VERSION = "1.1.2"
 
 # Client ID publico do Prism Launcher (usado para o fluxo de device code).
 MSA_CLIENT_ID = "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"

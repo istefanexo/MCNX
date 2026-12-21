@@ -320,6 +320,7 @@
     exploreLoadedKey: "",
     shortcutExists: false,
     shortcutSeq: 0,
+    shortcutKey: "",
     verCat: "all",
     settings: {
       lang: "pt", memory_gb: 4, close_on_launch: true, allow_pre: false,
@@ -413,6 +414,16 @@
 
   // Novidades em linguagem de usuario comum; ordem: mais recente primeiro.
   const NEWS = [
+    {
+      date: "21/12/2026",
+      version: { pt: "v1.1.2", en: "v1.1.2" },
+      title: { pt: "Abertura instantânea sem tela preta e 0% CPU em idle", en: "Zero-flash startup & 0% idle CPU" },
+      items: [
+        { type: "imp", pt: "A janela agora só aparece depois que o primeiro frame está pintado — acabou a tela cinza/preta vazia ao abrir.", en: "The window now appears only after the first UI frame is painted — no more blank flash on startup." },
+        { type: "imp", pt: "Abertura muito mais lisa: removida trava síncrona na escala de tela e adiadas checagens secundárias para fora do primeiro frame.", en: "Much smoother startup: removed synchronous UI-scale blocking and deferred secondary checks out of the first frame." },
+        { type: "imp", pt: "Prévia 3D da Skin agora consome 0% de CPU/GPU parada e gira liso só quando você arrasta ou clica em Girar.", en: "3D Skin preview now uses 0% CPU/GPU while idle and renders smoothly on drag or Spin." },
+      ],
+    },
     {
       date: "21/12/2026",
       version: { pt: "v1.1.1", en: "v1.1.1" },
@@ -735,7 +746,10 @@
     btnSc.title = S.shortcutExists ? tr("shortcut_remove_tip") : tr("shortcut_title");
   }
 
-  async function refreshShortcutButton(base, mode) {
+  async function refreshShortcutButton(base, mode, force = false) {
+    const key = `${base || ""}|${mode || "fabric"}`;
+    if (!force && key === S.shortcutKey) return;
+    S.shortcutKey = key;
     const seq = ++S.shortcutSeq;
     if (!base || !api() || !api().get_shortcut_status) {
       paintShortcutButton(false);
@@ -2181,6 +2195,7 @@
     }
     if (!boot) {
       document.body.classList.remove("app-loading");
+      if (api() && api().ui_ready) api().ui_ready();
       const vTitle = $("play-v-title");
       const vMeta = $("play-v-meta");
       if (vTitle) vTitle.textContent = tr("load_fail");
@@ -2214,9 +2229,14 @@
     renderQuickPlayHome();
     applyUiScale(true);
     document.body.classList.remove("app-loading");
+    if (api() && api().ui_ready) {
+      setTimeout(() => { try { api().ui_ready(); } catch (e) {} }, 0);
+    }
     if (api() && api().get_bootstrap_extra) refreshBootstrapExtra();
-    if (api() && api().check_app_update && S.settings.auto_update !== false) checkAppUpdate();
-    if (!S.bedrock) refreshBedrock(false);  // Store-only: PowerShell roda fora do bootstrap
+    if (api() && api().check_app_update && S.settings.auto_update !== false) {
+      setTimeout(() => checkAppUpdate(), 1600);
+    }
+    if (!S.bedrock) setTimeout(() => refreshBedrock(false), 900);  // Store-only: fora do primeiro frame
   }
 
   function handleAppUpdateEvent(d) {

@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.6.0.schema.json
 
 PackageIdentifier: istefanexo.MCNX
-PackageVersion: 1.1.1
+PackageVersion: 1.1.2
 PackageLocale: pt-BR
 Publisher: istefanexo
 PublisherUrl: https://github.com/istefanexo
@@ -19,6 +19,6 @@ Description: >-
   com suporte a Fabric, NeoForge e Vanilla em 1 clique, perfis isolados por versão,
   explorar Modrinth/CurseForge, modpacks .mrpack em 1 clique, skin 3D interativa com capas
   da conta Microsoft, auto-Java Eclipse Temurin e atualizações verificadas por SHA-256.
-ReleaseNotesUrl: https://github.com/istefanexo/MCNX/releases/tag/v1.1.1
+ReleaseNotesUrl: https://github.com/istefanexo/MCNX/releases/tag/v1.1.2
 ManifestType: locale
 ManifestVersion: 1.6.0

@@ -269,6 +269,22 @@ class McnxApi:
 
     def attach_window(self, window):
         self._window = window
+        self._shown_once = False
+
+    def ui_ready(self):
+        """Mostra a janela somente quando o primeiro frame da UI ja esta pintado (zero tela preta)."""
+        if getattr(self, "_shown_once", False):
+            return {"ok": True}
+        self._shown_once = True
+        win = self._window
+        if win is None:
+            return {"ok": False}
+        try:
+            self.apply_window_geometry()
+            win.show()
+        except Exception:
+            pass
+        return {"ok": True}
 
     # ------------------------------------------------------------------ #
     # Eventos Python -> JS e Logging (redigido sem segredos)
@@ -504,6 +520,8 @@ class McnxApi:
         win = self._window
         if win is None:
             return {"ok": True, "factor": f}
+        if abs(f - float(getattr(self, "_ui_scale", 1.0) or 1.0)) < 0.005:
+            return {"ok": True, "factor": f}
         try:
             native = getattr(win, "native", None)
             wv = getattr(native, "webview", None) if native is not None else None
@@ -511,11 +529,14 @@ class McnxApi:
                 return {"ok": False, "error": "webview indisponivel"}
 
             def _apply():
-                wv.ZoomFactor = f
+                try:
+                    wv.ZoomFactor = f
+                except Exception:
+                    pass
 
             try:
                 from System import Action
-                native.Invoke(Action(_apply))
+                native.BeginInvoke(Action(_apply))
             except Exception:
                 _apply()
             self._ui_scale = f

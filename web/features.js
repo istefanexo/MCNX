@@ -21,6 +21,7 @@
       homeSkin3D = new Lib.SkinViewer3D($("home-skin-canvas"), {
         yaw: -0.42,
         pitch: 0.14,
+        idleAnimate: false,
         onQuickClick: () => {
           const A = app();
           if (A && A.switchView) A.switchView("skin");
@@ -33,6 +34,7 @@
       tabSkin3D = new Lib.SkinViewer3D($("skin-3d-canvas"), {
         yaw: -0.44,
         pitch: 0.14,
+        idleAnimate: false,
       });
     }
   }

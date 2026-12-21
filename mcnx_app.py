@@ -697,7 +697,8 @@ def main():
     win_y = int(round(start_rect["y"] / dpi_scale))
 
     init_dark = st.get("theme_mode", "dark") != "light"
-    init_bg = "#121215" if init_dark else "#F5F5F7"
+    init_theme = _splash_theme(st)
+    init_bg = init_theme.get("bg") or ("#121215" if init_dark else "#F5F5F7")
 
     window = webview.create_window(
         title="MCNX",
@@ -712,6 +713,7 @@ def main():
         frameless=True,
         easy_drag=False,
         shadow=True,
+        hidden=True,
         background_color=init_bg,
     )
     api.attach_window(window)
@@ -725,6 +727,8 @@ def main():
 
     def _on_loaded():
         _apply_dwm_to_webview_window(window, dark=init_dark)
+        # Fallback de seguranca: se JS demorar >1.8s, mostra a janela mesmo assim
+        threading.Timer(1.8, api.ui_ready).start()
         try:
             def _on_drop(e):
                 files = ((e.get("dataTransfer") or {}).get("files")) or []

@@ -137,6 +137,7 @@
       this.yaw = opts.yaw !== undefined ? opts.yaw : -0.44;
       this.pitch = opts.pitch !== undefined ? opts.pitch : 0.14;
       this.autoSpin = Boolean(opts.autoSpin);
+      this.idleAnimate = opts.idleAnimate !== false;
       this.onQuickClick = opts.onQuickClick || null;
       this.dragging = false;
       this.moved = false;
@@ -213,7 +214,7 @@
       img.onload = () => {
         this.skinCanvas = normalizeSkinToCanvas(img);
         this.render();
-        this.start();
+        if (this.idleAnimate || this.autoSpin) this.start();
       };
       img.src = "data:image/png;base64," + b64;
     }
@@ -235,6 +236,10 @@
     start() {
       if (this._raf) return;
       const tick = (ts) => {
+        if (!this.idleAnimate && !this.autoSpin) {
+          this._raf = 0;
+          return;
+        }
         this._raf = requestAnimationFrame(tick);
         if (!this.skinCanvas) return;
         if (document.hidden || !this.canvas.offsetParent) return;
