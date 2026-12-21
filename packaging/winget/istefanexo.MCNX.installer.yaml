@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 
 PackageIdentifier: istefanexo.MCNX
-PackageVersion: 1.1.0
+PackageVersion: 1.1.1
 InstallerLocale: en-US
 MinimumOSVersion: 10.0.19041.0
 InstallerType: inno
@@ -15,7 +15,7 @@ UpgradeBehavior: install
 ReleaseDate: 2026-12-20
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/istefanexo/MCNX/releases/download/v1.1.0/MCNX-Setup-1.1.0.exe
+    InstallerUrl: https://github.com/istefanexo/MCNX/releases/download/v1.1.1/MCNX-Setup-1.1.1.exe
     InstallerSha256: REPLACE_WITH_SHA256_FROM_RELEASE_SHA256SUMS_TXT
     ProductCode: '{8E9F4D1A-2B74-4E53-9C8A-5C6D2E7F1A01}_is1'
 ManifestType: installer

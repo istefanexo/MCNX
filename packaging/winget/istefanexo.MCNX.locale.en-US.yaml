@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 
 PackageIdentifier: istefanexo.MCNX
-PackageVersion: 1.1.0
+PackageVersion: 1.1.1
 PackageLocale: en-US
 Publisher: istefanexo
 PublisherUrl: https://github.com/istefanexo
@@ -27,6 +27,6 @@ Tags:
   - neoforge
   - gaming
   - open-source
-ReleaseNotesUrl: https://github.com/istefanexo/MCNX/releases/tag/v1.1.0
+ReleaseNotesUrl: https://github.com/istefanexo/MCNX/releases/tag/v1.1.1
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0

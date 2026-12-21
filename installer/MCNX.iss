@@ -1,10 +1,10 @@
 ﻿; SPDX-License-Identifier: Apache-2.0
 ; Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-; Official Inno Setup 6 installer script for MCNX v1.1.0
+; Official Inno Setup 6 installer script for MCNX v1.1.1
 
 #define MyAppName "MCNX"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1.0"
+  #define MyAppVersion "1.1.1"
 #endif
 #define MyAppPublisher "istefanexo"
 #define MyAppURL "https://github.com/istefanexo/MCNX"
@@ -44,7 +44,7 @@ Compression=lzma2/max
 SolidCompression=yes
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName} {#MyAppVersion}
-VersionInfoVersion=1.1.0.0
+VersionInfoVersion=1.1.1.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}

@@ -4,7 +4,7 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-0A84FF.svg)](LICENSE)
 [![CI](https://github.com/istefanexo/MCNX/actions/workflows/ci.yml/badge.svg)](https://github.com/istefanexo/MCNX/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Version-1.1.0-30D158.svg)](https://github.com/istefanexo/MCNX/releases/latest)
+[![Release](https://img.shields.io/badge/Version-1.1.1-30D158.svg)](https://github.com/istefanexo/MCNX/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11-1d1d22.svg)](#requisitos-e-build)
 [![Open Source](https://img.shields.io/badge/Open_Source-100%25-FF5C93.svg)](#código-aberto-licença-e-créditos)
 
@@ -81,8 +81,8 @@ Baixe na aba **[Releases do GitHub](https://github.com/istefanexo/MCNX/releases/
 
 | Pacote | Para quem é | Como usar |
 |---|---|---|
-| **`MCNX-Setup-1.1.0.exe`** | Uso padrão no Windows | Assistente clássico (*Avançar → Licença → Pasta de destino → Atalhos → Instalar*), com desinstalador oficial no Windows (não exige administrador). |
-| **`MCNX-Portable-1.1.0.zip`** | Pendrive ou pasta solta | Extraia onde quiser e abra `MCNX.exe`. Com o arquivo `mcnx-portable.flag` ao lado do executável, todos os dados ficam salvos em `./MCNX-Data/`. |
+| **`MCNX-Setup-1.1.1.exe`** | Uso padrão no Windows | Assistente clássico (*Avançar → Licença → Pasta de destino → Atalhos → Instalar*), com desinstalador oficial no Windows (não exige administrador). |
+| **`MCNX-Portable-1.1.1.zip`** | Pendrive ou pasta solta | Extraia onde quiser e abra `MCNX.exe`. Com o arquivo `mcnx-portable.flag` ao lado do executável, todos os dados ficam salvos em `./MCNX-Data/`. |
 | **`SHA256SUMS.txt`** | Verificação de integridade | Confira o hash SHA-256 oficial dos arquivos baixados. |
 | **`winget` / `Scoop`** | Gerenciadores de pacotes Windows | Manifestos prontos em [`packaging/`](packaging/README.md). |
 
@@ -123,7 +123,7 @@ MCNX.exe  (PyInstaller, onefile/windowed, ~10,7 MB)
   ```powershell
   python -m unittest discover -s tests -v
   ```
-- **Para gerar a release completa (`MCNX-Setup-1.1.0.exe` + `MCNX-Portable-1.1.0.zip` + `SHA256SUMS.txt`):**
+- **Para gerar a release completa (`MCNX-Setup-1.1.1.exe` + `MCNX-Portable-1.1.1.zip` + `SHA256SUMS.txt`):**
   ```powershell
   .\installer\build_release.ps1
   ```

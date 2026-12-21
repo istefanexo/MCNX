@@ -406,6 +406,17 @@
   // Novidades em linguagem de usuario comum; ordem: mais recente primeiro.
   const NEWS = [
     {
+      date: "21/12/2026",
+      version: { pt: "v1.1.1", en: "v1.1.1" },
+      title: { pt: "Atalho instantâneo, Explorar com populares e polimento visual", en: "Instant shortcut splash, Explore popular feed & UI polish" },
+      items: [
+        { type: "imp", pt: "Atalho direto muito mais rápido: nova tela de carregamento nativa Win32 (abre em ~30 ms, sem carregar WebView2).", en: "Much faster direct shortcuts: new native Win32 loading card (opens in ~30 ms without booting WebView2)." },
+        { type: "new", pt: "Explorar agora abre já mostrando os mods/modpacks/shaders mais populares, com ordenação por Populares, Relevância e Recentes.", en: "Explore now auto-loads popular mods/modpacks/shaders with Popular, Relevance and Newest sorting." },
+        { type: "imp", pt: "Otimização padrão mais enxuta no Fabric (6 essenciais) e auto-otimização automática no NeoForge (4 essenciais, sempre na build mais recente).", en: "Leaner default optimization set on Fabric (6 essentials) and automatic NeoForge optimization (4 essentials, always newest compatible build)." },
+        { type: "fix", pt: "Corrigidos capa 3D, detecção automática de skin Slim, botão Instalar arquivo, indicador de RAM em PCs 32–64 GB e limpeza visual da Home/Explorar/Skin.", en: "Fixed 3D cape orientation/UV, automatic Slim skin detection, Install file dialog, RAM pill on 32–64 GB PCs and visual cleanup across Home/Explore/Skin." },
+      ],
+    },
+    {
       date: "20/12/2026",
       version: { pt: "v1.1.0", en: "v1.1.0" },
       title: { pt: "NeoForge, Skin 3D + Capas, Perfis isolados e Modpacks", en: "NeoForge, 3D Skin + Capes, Isolated Profiles & Modpacks" },

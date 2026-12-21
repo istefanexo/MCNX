@@ -19,7 +19,7 @@ def app_version():
             return m.group(1)
     except Exception:
         pass
-    return "1.1.0"
+    return "1.1.1"
 
 
 def font(size, bold=False, light=False):

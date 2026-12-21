@@ -1,11 +1,11 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Fast, lightweight, clutter-free launcher for Minecraft: Java Edition (Fabric, NeoForge & Vanilla) and Bedrock (Vanilla).",
   "homepage": "https://github.com/istefanexo/MCNX",
   "license": "Apache-2.0",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/istefanexo/MCNX/releases/download/v1.1.0/MCNX-Portable-1.1.0.zip",
+      "url": "https://github.com/istefanexo/MCNX/releases/download/v1.1.1/MCNX-Portable-1.1.1.zip",
       "hash": "REPLACE_WITH_SHA256_FROM_RELEASE_SHA256SUMS_TXT"
     }
   },

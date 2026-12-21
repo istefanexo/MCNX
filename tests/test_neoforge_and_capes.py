@@ -184,10 +184,11 @@ class TestCapesAndSkin3D(unittest.TestCase):
 
     def test_packaging_manifests_are_valid(self):
         root = Path(__file__).resolve().parent.parent
+        expected = mcnx.LAUNCHER_VERSION
         scoop_path = root / "packaging" / "scoop" / "mcnx.json"
         self.assertTrue(scoop_path.is_file())
         scoop = json.loads(scoop_path.read_text(encoding="utf-8"))
-        self.assertEqual(scoop["version"], "1.1.0")
+        self.assertEqual(scoop["version"], expected)
         self.assertEqual(scoop["bin"], "MCNX.exe")
         for fn in (
             "istefanexo.MCNX.yaml",
@@ -197,7 +198,7 @@ class TestCapesAndSkin3D(unittest.TestCase):
         ):
             p = root / "packaging" / "winget" / fn
             self.assertTrue(p.is_file(), fn)
-            self.assertIn("PackageVersion: 1.1.0", p.read_text(encoding="utf-8"))
+            self.assertIn(f"PackageVersion: {expected}", p.read_text(encoding="utf-8"))
 
     def test_lean_curated_optimization_sets_and_explore_empty_query(self):
         import mcnx_mods
