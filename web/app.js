@@ -1600,8 +1600,8 @@
       const modeLbl = tr(S.settings.vanilla_mode ? "mode_vanilla" : "mode_fabric");
       const pt = S.settings.lang === "pt";
       $("shortcut-desc").textContent = pt
-        ? `Abrir o Minecraft ${e.base} direto (${modeLbl}), sem abrir o MCNX. O MCNX confere e conserta os mods dessa versão em segundo plano, com uma telinha de carregamento e o minigame Alimente o Cubo.`
-        : `Open Minecraft ${e.base} directly (${modeLbl}), without opening MCNX. MCNX checks and repairs this version's mods in the background, with a loading companion and the Feed the Cube minigame.`;
+        ? `Abrir o Minecraft ${e.base} direto (${modeLbl}), sem abrir o MCNX. O MCNX confere e conserta os mods dessa versão em segundo plano, com uma tela de carregamento limpa.`
+        : `Open Minecraft ${e.base} directly (${modeLbl}), without opening MCNX. MCNX checks and repairs this version's mods in the background, with a clean loading screen.`;
       $("sc-desktop").checked = true;
       $("sc-startmenu").checked = false;
       openModal("modal-shortcut", "btn-shortcut-create");
