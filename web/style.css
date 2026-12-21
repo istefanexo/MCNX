@@ -625,10 +625,10 @@ input[type="range"].mac-slider::-webkit-slider-thumb {
 }
 
 /* Skin View (3D Canvas + Capes) */
-.skin-layout { display: grid; grid-template-columns: 1fr 232px; gap: 14px; align-items: start; }
+.skin-layout { display: grid; grid-template-columns: 1fr 232px; gap: 12px; align-items: start; }
 .skin-3d-stage {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  padding: 16px 14px 12px; border-radius: 14px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 12px 12px 10px; border-radius: 14px;
   background: radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.12), transparent 68%), var(--surface);
   border: 1px solid var(--hairline);
   text-align: center;
@@ -637,24 +637,25 @@ input[type="range"].mac-slider::-webkit-slider-thumb {
   background: radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.09), transparent 68%), #eef2f7;
 }
 .skin-3d-canvas {
-  width: 100%; max-width: 320px; height: 280px; display: block;
+  width: 100%; max-width: 280px; height: 224px; display: block;
   touch-action: none; user-select: none;
 }
-.skin-3d-controls { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
-.skin-3d-controls .btn.active {
-  background: rgba(var(--accent-rgb), 0.18); border-color: rgba(var(--accent-rgb), 0.45); color: var(--accent);
+.skin-3d-controls { margin-top: 2px; }
+.skin-3d-controls button.active {
+  background: var(--accent); color: #fff;
 }
 .home-skin-canvas {
   width: 136px; height: 152px; display: block; touch-action: none;
 }
 .hero-skin-btn.has-3d img { display: none; }
 .skin-cap { font-size: 11px; color: var(--txt-3); margin-top: 2px; }
+.capes-card { padding: 14px 16px; }
 .capes-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 10px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px;
 }
 .cape-tile {
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 10px 8px; border-radius: 11px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 8px 6px; border-radius: 10px;
   background: var(--elev); border: 1.5px solid var(--hairline);
   color: var(--txt-1); cursor: pointer; font: inherit;
   transition: border-color 140ms var(--ease), transform 140ms var(--ease), background 140ms var(--ease);
@@ -665,19 +666,50 @@ input[type="range"].mac-slider::-webkit-slider-thumb {
   background: rgba(var(--accent-rgb), 0.14);
 }
 .cape-preview {
-  width: 46px; height: 74px; border-radius: 6px; object-fit: contain;
+  width: 40px; height: 64px; border-radius: 5px; object-fit: contain;
   image-rendering: pixelated; background: rgba(0,0,0,0.22);
 }
 .cape-none-box {
-  width: 46px; height: 74px; border-radius: 6px;
+  width: 40px; height: 64px; border-radius: 5px;
   display: flex; align-items: center; justify-content: center;
-  border: 1.5px dashed var(--hairline-strong); color: var(--txt-3); font-size: 18px;
+  border: 1.5px dashed var(--hairline-strong); color: var(--txt-3); font-size: 16px;
 }
 .cape-name {
-  font-size: 11.5px; font-weight: 600; text-align: center;
+  font-size: 11px; font-weight: 600; text-align: center;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .capes-msg { font-size: 12px; color: var(--txt-3); line-height: 1.45; grid-column: 1 / -1; }
+
+/* Quick Play subtle Join button (keeps Play button as sole primary CTA) */
+.btn-qp-join {
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent);
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+}
+.btn-qp-join:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+/* Explore 2-row clean toolbar */
+.explore-bar-top {
+  display: flex; gap: 8px; align-items: center; margin-bottom: 10px;
+}
+.explore-bar-top .search-input { flex: 1; }
+.explore-bar-sub {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.explore-filters { display: flex; align-items: center; gap: 6px; }
+.explore-select {
+  height: 32px; padding: 0 10px; border-radius: 8px;
+  background: var(--seg-bg); color: var(--txt);
+  border: 1px solid var(--hairline); font: inherit; font-size: 12px; font-weight: 600;
+  cursor: pointer; outline: none;
+}
+.explore-select:hover, .explore-select:focus { border-color: rgba(var(--accent-rgb), 0.45); }
+.explore-select option { background: var(--surface); color: var(--txt); }
 
 /* Settings Rows */
 .settings-group { display: flex; flex-direction: column; gap: 12px; }

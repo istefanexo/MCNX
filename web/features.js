@@ -151,13 +151,16 @@
     const base = e ? e.base : "";
     const bar = $("home-profile-bar");
     if (!bar) return;
-    if (!base) {
+    const loader = String((A.S && A.S.settings && A.S.settings.mod_loader) || (A.S && A.S.settings && A.S.settings.vanilla_mode ? "vanilla" : "fabric")).toLowerCase();
+    if (!base || loader !== "fabric") {
       bar.style.display = "none";
       return;
     }
-    if (!force && base === lastVersion && profilesCache.length) return;
+    if (!force && base === lastVersion && profilesCache.length) {
+      bar.style.display = profilesCache.length > 1 ? "" : "none";
+      return;
+    }
     lastVersion = base;
-    bar.style.display = "";
     try {
       const r = await A.api().list_profiles(base);
       if (!r || !r.ok) return;
@@ -167,10 +170,14 @@
   }
 
   function renderProfileBar(list, playtimeText) {
+    const bar = $("home-profile-bar");
     const sel = $("home-profile-select");
     const delBtn = $("btn-profile-del");
     const ptPill = $("home-playtime-pill");
     if (!sel) return;
+    if (bar) {
+      bar.style.display = (list && list.length > 1) ? "" : "none";
+    }
     sel.innerHTML = "";
     let active = null;
     (list || []).forEach((p) => {
@@ -377,9 +384,19 @@
     }
   }
 
+  function openNewProfileModal() {
+    const inp = $("profile-name-input");
+    const cp = $("profile-copy-check");
+    if (inp) inp.value = "";
+    if (cp) cp.checked = false;
+    $("modal-profile").classList.add("open");
+    if (inp) setTimeout(() => inp.focus(), 40);
+  }
+
   window.__MCNX_FEATURES = {
     onVersionChange: () => refreshProfiles(false),
     refreshProfiles: () => refreshProfiles(true),
+    openNewProfileModal,
     onPlayError,
     onPlaytimeUpdated: () => refreshProfiles(true),
     onSkinUpdate: (texB64, variant) => applySkinTo3D(texB64, variant),

@@ -9,7 +9,7 @@
       nav_explore: "Explorar", nav_skin: "Skin", nav_settings: "Configurações",
       version_label: "Versão selecionada", mode_fabric: "Fabric", mode_neoforge: "NeoForge", mode_vanilla: "Vanilla",
       play: "Jogar", play_neoforge: "Jogar (NeoForge)", play_vanilla: "Jogar (Vanilla)", working: "Preparando…",
-      copy_error: "Copiar erro", retry: "Tentar novamente", install_file: "Instalar .jar / .zip / .mrpack",
+      copy_error: "Copiar erro", retry: "Tentar novamente", install_file: "Instalar arquivo",
       console_btn: "Detalhes", delete_ver: "Excluir versão", quickplay_title: "Acesso rápido (Quick Play)",
       see_all: "Ver todos →", tab_mods: "Mods", tab_shaders: "Shaders", tab_packs: "Texturas", tab_worlds: "Mundos",
       src_all: "Todas", search: "Buscar",
@@ -65,10 +65,10 @@
       portable_badge: "Portátil",
       step_version: "Versão",
       step_launch: "Abrir",
-      chip_fps: "⚡ Otimização FPS",
-      chip_shaders: "✨ Shaders Populares",
-      chip_map: "🗺️ Minimapa",
-      chip_qol: "🔍 Zoom & QoL",
+      chip_fps: "FPS",
+      chip_shaders: "Shaders",
+      chip_map: "Minimapa",
+      chip_qol: "Zoom",
       ram_ideal: "Ideal · Recomendado",
       ram_low: "Econômico",
       ram_high: "Alto · deixe folga p/ Windows",
@@ -104,7 +104,7 @@
       ui_scale_small: "Pequeno",
       ui_scale_medium: "Médio",
       ui_scale_large: "Grande",
-      shortcut_btn: "Criar atalho",
+      shortcut_btn: "Atalho",
       shortcut_title: "Criar atalho da versão",
       shortcut_desktop: "Área de trabalho",
       shortcut_startmenu: "Menu Iniciar (Todos os aplicativos)",
@@ -130,7 +130,7 @@
       auto_update_label: "Verificar atualizações automaticamente",
       auto_update_hint: "Avisa quando sair uma nova versão do MCNX no GitHub.",
       tab_modpacks: "Modpacks",
-      chip_modpacks: "📦 Modpacks FPS",
+      chip_modpacks: "Modpacks",
       profile_label: "Perfil",
       profile_new: "Novo perfil",
       profile_new_title: "Criar perfil isolado",
@@ -157,7 +157,7 @@
       nav_explore: "Explore", nav_skin: "Skin", nav_settings: "Settings",
       version_label: "Selected version", mode_fabric: "Fabric", mode_neoforge: "NeoForge", mode_vanilla: "Vanilla",
       play: "Play", play_neoforge: "Play (NeoForge)", play_vanilla: "Play (Vanilla)", working: "Working…",
-      copy_error: "Copy error", retry: "Try again", install_file: "Install .jar / .zip / .mrpack",
+      copy_error: "Copy error", retry: "Try again", install_file: "Install file",
       console_btn: "Details", delete_ver: "Delete version", quickplay_title: "Quick Play",
       see_all: "See all →", tab_mods: "Mods", tab_shaders: "Shaders", tab_packs: "Packs", tab_worlds: "Worlds",
       src_all: "All", search: "Search",
@@ -213,10 +213,10 @@
       portable_badge: "Portable",
       step_version: "Version",
       step_launch: "Launch",
-      chip_fps: "⚡ FPS Boost",
-      chip_shaders: "✨ Popular Shaders",
-      chip_map: "🗺️ Minimap",
-      chip_qol: "🔍 Zoom & QoL",
+      chip_fps: "FPS",
+      chip_shaders: "Shaders",
+      chip_map: "Minimap",
+      chip_qol: "Zoom",
       ram_ideal: "Ideal · Recommended",
       ram_low: "Light",
       ram_high: "High · leave room for Windows",
@@ -252,7 +252,7 @@
       ui_scale_small: "Small",
       ui_scale_medium: "Medium",
       ui_scale_large: "Large",
-      shortcut_btn: "Create shortcut",
+      shortcut_btn: "Shortcut",
       shortcut_title: "Create version shortcut",
       shortcut_desktop: "Desktop",
       shortcut_startmenu: "Start Menu (All apps)",
@@ -278,7 +278,7 @@
       auto_update_label: "Check for updates automatically",
       auto_update_hint: "Notifies you when a new MCNX release is available on GitHub.",
       tab_modpacks: "Modpacks",
-      chip_modpacks: "📦 FPS Modpacks",
+      chip_modpacks: "Modpacks",
       profile_label: "Profile",
       profile_new: "New profile",
       profile_new_title: "Create isolated profile",
@@ -647,23 +647,28 @@
       $("nav-mods-badge").textContent = "0";
     } else {
       $("play-v-title").textContent = e.base;
-      const ready = vm ? e.vanilla_ready : e.installed;
+      const ready = vm ? e.vanilla_ready : (nf ? Boolean(e.neoforge_ready) : e.installed);
+      const nMods = vm ? 0 : (nf ? Number(e.neoforge_mod_count || 0) : Number(e.mod_count || 0));
       $("play-v-dot").className = "v-dot " + (ready ? "on" : "off");
       if (vm) {
         $("play-v-meta").textContent = ready
-          ? (S.settings.lang === "pt" ? "Vanilla · pronta (sem mods)" : "Vanilla · ready (no mods)")
-          : (S.settings.lang === "pt" ? "Vanilla · baixa em 1 clique" : "Vanilla · 1-click download");
+          ? "Vanilla"
+          : (S.settings.lang === "pt" ? "Vanilla · não instalada" : "Vanilla · not installed");
       } else if (nf) {
-        $("play-v-meta").textContent = S.settings.lang === "pt"
-          ? "NeoForge · instala e abre em 1 clique"
-          : "NeoForge · 1-click install & launch";
+        $("play-v-meta").textContent = ready
+          ? `NeoForge · ${nMods} mods`
+          : (S.settings.lang === "pt" ? "NeoForge · não instalada" : "NeoForge · not installed");
       } else {
         const k = e.kind === "vanilla" ? "Vanilla" : e.kind;
         $("play-v-meta").textContent = ready
-          ? `${k} · ${e.mod_count} mods`
-          : (S.settings.lang === "pt" ? "Não instalada · 1 clique" : "Not installed · 1-click");
+          ? `${k} · ${nMods} mods`
+          : (S.settings.lang === "pt" ? "Não instalada" : "Not installed");
       }
-      $("nav-mods-badge").textContent = String(e.mod_count || 0);
+      const badge = $("nav-mods-badge");
+      if (badge) {
+        badge.textContent = String(nMods);
+        badge.style.display = (vm || nMods <= 0) ? "none" : "";
+      }
     }
     $("btn-play").disabled = S.busy || !e;
     $("btn-play-label").textContent = S.busy ? tr("working") : (vm ? tr("play_vanilla") : (nf ? tr("play_neoforge") : tr("play")));
@@ -671,7 +676,7 @@
     const btnSc = $("btn-create-shortcut");
     if (btnSc) btnSc.disabled = S.busy || !e;
     const stMods = $("home-stat-mods");
-    if (stMods) stMods.textContent = vm ? "Vanilla" : String((e && e.mod_count) || 0);
+    if (stMods) stMods.textContent = vm ? "Vanilla" : String(nf ? ((e && e.neoforge_mod_count) || 0) : ((e && e.mod_count) || 0));
     const stRam = $("home-stat-ram");
     if (stRam) stRam.textContent = `${(S.settings && S.settings.memory_gb) || 4} GB`;
     const stJava = $("home-stat-java");
@@ -703,6 +708,8 @@
 
   function renderBedrockView() {
     const b = bedrockEntry();
+    const navBed = document.querySelector('.nav-item[data-view="bedrock"]');
+    if (navBed) navBed.style.display = b ? "" : "none";
     $("bedrock-title").textContent = b ? (b.label || b.base) : tr("bedrock_not_found");
     $("bedrock-meta").textContent = b ? tr("bedrock_ready") : "";
     $("bedrock-dot").className = "v-dot " + (b ? "on" : "off");
@@ -809,7 +816,7 @@
       left.append(ico, info);
       card.appendChild(left);
       const btn = document.createElement("button");
-      btn.className = "btn btn-sm btn-primary";
+      btn.className = "btn btn-sm btn-qp-join";
       btn.textContent = tr("join_btn");
       btn.disabled = S.busy;
       btn.onclick = () => launchGame({ kind: it.kind, target: it.target });
@@ -1010,6 +1017,17 @@
         else if (r && r.error) showToast(r.error, "err");
       };
       bar.appendChild(bExp);
+
+      const bProf = document.createElement("button");
+      bProf.className = "btn btn-sm";
+      bProf.textContent = "+ " + tr("profile_label");
+      bProf.title = tr("profile_new");
+      bProf.onclick = () => {
+        if (window.__MCNX_FEATURES && window.__MCNX_FEATURES.openNewProfileModal) {
+          window.__MCNX_FEATURES.openNewProfileModal();
+        }
+      };
+      if (activeLoader() === "fabric") bar.appendChild(bProf);
 
       const bDir = document.createElement("button");
       bDir.className = "btn btn-sm";
@@ -1808,28 +1826,28 @@
     });
 
     // Explorar
+    const srcSel = $("explore-source");
+    const sortSel = $("explore-sort-sel");
     document.querySelectorAll("#explore-type button").forEach((b) => {
       b.onclick = () => {
         S.exploreType = b.dataset.ptype;
         document.querySelectorAll("#explore-type button").forEach((x) => x.classList.toggle("active", x === b));
-        $("explore-source").style.display = S.exploreType === "mod" ? "inline-flex" : "none";
+        if (srcSel) srcSel.style.display = S.exploreType === "mod" ? "" : "none";
         runExploreSearch();
       };
     });
-    document.querySelectorAll("#explore-sort button").forEach((b) => {
-      b.onclick = () => {
-        S.exploreSort = b.dataset.sort || "downloads";
-        document.querySelectorAll("#explore-sort button").forEach((x) => x.classList.toggle("active", x === b));
+    if (sortSel) {
+      sortSel.onchange = () => {
+        S.exploreSort = sortSel.value || "downloads";
         runExploreSearch();
       };
-    });
-    document.querySelectorAll("#explore-source button").forEach((b) => {
-      b.onclick = () => {
-        S.exploreSrc = b.dataset.src;
-        document.querySelectorAll("#explore-source button").forEach((x) => x.classList.toggle("active", x === b));
+    }
+    if (srcSel) {
+      srcSel.onchange = () => {
+        S.exploreSrc = srcSel.value || "all";
         runExploreSearch();
       };
-    });
+    }
     $("btn-explore-go").onclick = runExploreSearch;
     $("explore-query").onkeydown = (ev) => { if (ev.key === "Enter") runExploreSearch(); };
     document.querySelectorAll("#explore-chips .chip-btn").forEach((b) => {
@@ -1837,7 +1855,7 @@
         const pt = b.dataset.t || "mod";
         S.exploreType = pt;
         document.querySelectorAll("#explore-type button").forEach((x) => x.classList.toggle("active", x.dataset.ptype === pt));
-        $("explore-source").style.display = pt === "mod" ? "inline-flex" : "none";
+        $("explore-source").style.display = pt === "mod" ? "" : "none";
         $("explore-query").value = b.dataset.q || "";
         runExploreSearch();
       };
@@ -2123,6 +2141,7 @@
     $("console-pre").textContent = S.logs.join("\n");
     applyTheme();
     applyI18n();
+    renderBedrockView();
     renderQuickPlayHome();
     applyUiScale(true);
     document.body.classList.remove("app-loading");

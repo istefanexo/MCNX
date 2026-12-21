@@ -18,7 +18,7 @@ VSVersionInfo(
         '040904B0',
         [
           StringStruct('CompanyName', 'istefanexo (https://github.com/istefanexo)'),
-          StringStruct('FileDescription', 'MCNX — Minecraft: Java Edition Direct Launcher'),
+          StringStruct('FileDescription', 'MCNX'),
           StringStruct('FileVersion', '1.1.0.0'),
           StringStruct('InternalName', 'MCNX'),
           StringStruct('LegalCopyright', 'Copyright (c) 2026 istefanexo — Apache License 2.0'),

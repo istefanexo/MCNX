@@ -743,20 +743,43 @@ class McnxApi:
     def _enrich_entries(self, entries):
         st_mods = mcnx_core.load_state()
         cur_root = st_mods.get("current") or ""
+        cur_is_nf = (st_mods.get("current_loader") == "neoforge")
         root_n = len(mcnx_core.root_jars())
         archive_counts = {}
+        nf_counts = {}
         try:
             if ARCHIVE_ROOT.is_dir() and not mcnx_core._is_symlink_or_reparse(ARCHIVE_ROOT):
                 for d in ARCHIVE_ROOT.iterdir():
                     if d.is_dir() and not mcnx_core._is_symlink_or_reparse(d):
                         archive_counts[d.name] = len(mcnx_core.archive_jars(d.name))
+                        nfd = d / "_neoforge"
+                        if nfd.is_dir() and not mcnx_core._is_symlink_or_reparse(nfd):
+                            nf_counts[d.name] = sum(
+                                1 for f in nfd.iterdir()
+                                if f.is_file() and f.suffix.lower() == ".jar" and not mcnx_core._is_symlink_or_reparse(f)
+                            )
+        except Exception:
+            pass
+        nf_installed_bases = set()
+        try:
+            for item in mcnx.installed_versions():
+                iid = str(item.get("id") or "")
+                if iid.startswith("neoforge-") and mcnx_core.is_ready(item):
+                    try:
+                        vj = mcnx.load_version_json(MC_DIR, iid)
+                        inh = str(vj.get("inheritsFrom") or "")
+                        if inh:
+                            nf_installed_bases.add(inh)
+                    except Exception:
+                        pass
         except Exception:
             pass
         out = []
         for e in entries:
             base = e["base"]
             installed = bool(e["installed"])
-            n_mods = root_n if cur_root == base else archive_counts.get(base, 0)
+            n_fabric = root_n if (cur_root == base and not cur_is_nf) else archive_counts.get(base, 0)
+            n_nf = root_n if (cur_root == base and cur_is_nf) else nf_counts.get(base, 0)
             v_jar = (MC_DIR / "versions" / base / (base + ".jar")).exists() if installed else False
             out.append({
                 "base": base,
@@ -764,7 +787,9 @@ class McnxApi:
                 "kind": e["kind"],
                 "installed": installed,
                 "vanilla_ready": bool(v_jar),
-                "mod_count": n_mods,
+                "neoforge_ready": base in nf_installed_bases,
+                "mod_count": n_fabric,
+                "neoforge_mod_count": n_nf,
             })
         return out
 

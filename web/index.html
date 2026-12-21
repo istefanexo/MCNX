@@ -17,7 +17,6 @@
         <img id="brand-logo" alt="MCNX" />
         <div>
           <div class="brand-name">MCNX <span class="ver-pill" id="brand-ver">v1.1.0</span><span class="ver-pill port" id="brand-portable" style="display:none" data-i18n="portable_badge">Portátil</span></div>
-          <div class="brand-sub" data-i18n="subtitle">Minecraft sem launcher</div>
         </div>
       </div>
 
@@ -150,14 +149,12 @@
               </div>
 
               <div class="row-between hero-actions" style="margin-top:14px">
-                <div style="display:flex; gap:6px; flex-wrap:wrap">
-                  <button class="btn btn-sm btn-ghost" id="btn-quick-install" data-i18n="install_file">Instalar .jar / .zip / .mrpack</button>
+                <div style="display:flex; gap:4px; flex-wrap:wrap">
+                  <button class="btn btn-sm btn-ghost" id="btn-quick-install" title=".jar · .zip · .mrpack" data-i18n="install_file">Instalar arquivo</button>
                   <button class="btn btn-sm btn-ghost" id="btn-toggle-console" data-i18n="console_btn">Detalhes</button>
+                  <button class="btn btn-sm btn-ghost" id="btn-create-shortcut" data-i18n="shortcut_btn">Atalho</button>
                 </div>
-                <div style="display:flex; gap:6px; flex-wrap:wrap">
-                  <button class="btn btn-sm" id="btn-create-shortcut" data-i18n="shortcut_btn">Criar atalho</button>
-                  <button class="btn btn-sm btn-danger-ghost" id="btn-delete-ver" data-i18n="delete_ver">Excluir versão</button>
-                </div>
+                <button class="btn btn-sm btn-danger-ghost" id="btn-delete-ver" data-i18n="delete_ver">Excluir versão</button>
               </div>
             </div>
 
@@ -249,32 +246,36 @@
 
         <!-- VIEW: EXPLORAR -->
         <section class="view" id="view-explore">
-          <div class="toolbar">
+          <div class="explore-bar-top">
             <input class="search-input" id="explore-query" placeholder="Buscar mods, shaders ou texturas…" />
+            <button class="btn btn-primary" id="btn-explore-go" data-i18n="search">Buscar</button>
+          </div>
+          <div class="explore-bar-sub">
             <div class="segmented" id="explore-type">
               <button data-ptype="mod" class="active" data-i18n="tab_mods">Mods</button>
               <button data-ptype="modpack" data-i18n="tab_modpacks">Modpacks</button>
               <button data-ptype="shader" data-i18n="tab_shaders">Shaders</button>
               <button data-ptype="resourcepack" data-i18n="tab_packs">Texturas</button>
             </div>
-            <div class="segmented" id="explore-sort">
-              <button data-sort="downloads" class="active" data-i18n="sort_downloads">Populares</button>
-              <button data-sort="relevance" data-i18n="sort_relevance">Relevância</button>
-              <button data-sort="newest" data-i18n="sort_newest">Recentes</button>
+            <div class="explore-filters">
+              <select class="explore-select" id="explore-sort-sel" aria-label="Ordenar">
+                <option value="downloads" data-i18n="sort_downloads">Populares</option>
+                <option value="relevance" data-i18n="sort_relevance">Relevância</option>
+                <option value="newest" data-i18n="sort_newest">Recentes</option>
+              </select>
+              <select class="explore-select" id="explore-source" aria-label="Fonte">
+                <option value="all" data-i18n="src_all">Todas</option>
+                <option value="modrinth">Modrinth</option>
+                <option value="curseforge">CurseForge</option>
+              </select>
             </div>
-            <div class="segmented" id="explore-source">
-              <button data-src="all" class="active" data-i18n="src_all">Todas</button>
-              <button data-src="modrinth">Modrinth</button>
-              <button data-src="curseforge">CurseForge</button>
-            </div>
-            <button class="btn btn-primary" id="btn-explore-go" data-i18n="search">Buscar</button>
           </div>
           <div class="quick-chips" id="explore-chips">
-            <button class="chip-btn" data-q="sodium" data-t="mod" data-i18n="chip_fps">⚡ Otimização FPS</button>
-            <button class="chip-btn" data-q="fabulously optimized" data-t="modpack" data-i18n="chip_modpacks">📦 Modpacks FPS</button>
-            <button class="chip-btn" data-q="complementary" data-t="shader" data-i18n="chip_shaders">✨ Shaders Populares</button>
-            <button class="chip-btn" data-q="xaero" data-t="mod" data-i18n="chip_map">🗺️ Minimapa</button>
-            <button class="chip-btn" data-q="zoomify" data-t="mod" data-i18n="chip_qol">🔍 Zoom & QoL</button>
+            <button class="chip-btn" data-q="sodium" data-t="mod" data-i18n="chip_fps">FPS</button>
+            <button class="chip-btn" data-q="fabulously optimized" data-t="modpack" data-i18n="chip_modpacks">Modpacks</button>
+            <button class="chip-btn" data-q="complementary" data-t="shader" data-i18n="chip_shaders">Shaders</button>
+            <button class="chip-btn" data-q="xaero" data-t="mod" data-i18n="chip_map">Minimapa</button>
+            <button class="chip-btn" data-q="zoomify" data-t="mod" data-i18n="chip_qol">Zoom</button>
           </div>
           <div class="list-stack" id="explore-list">
             <div class="empty-state" data-i18n="explore_hint">Digite o nome de um mod, shader ou textura para buscar no Modrinth e CurseForge.</div>
@@ -285,11 +286,11 @@
         <section class="view" id="view-skin">
           <div class="skin-layout">
             <div class="skin-3d-stage">
-              <canvas class="skin-3d-canvas" id="skin-3d-canvas" width="320" height="310"></canvas>
-              <div class="skin-3d-controls">
-                <button class="btn btn-sm btn-ghost" id="btn-skin-front" type="button" data-i18n="skin_front">Frente</button>
-                <button class="btn btn-sm btn-ghost" id="btn-skin-back" type="button" data-i18n="skin_back">Costas</button>
-                <button class="btn btn-sm btn-ghost" id="btn-skin-spin" type="button" data-i18n="skin_spin">Girar</button>
+              <canvas class="skin-3d-canvas" id="skin-3d-canvas" width="280" height="224"></canvas>
+              <div class="segmented skin-3d-controls">
+                <button id="btn-skin-front" type="button" data-i18n="skin_front">Frente</button>
+                <button id="btn-skin-back" type="button" data-i18n="skin_back">Costas</button>
+                <button id="btn-skin-spin" type="button" data-i18n="skin_spin">Girar</button>
               </div>
               <div class="skin-cap" data-i18n="skin_drag_hint">Arraste para girar 3D · 2× clique para resetar</div>
               <div class="skin-fallback-2d" style="display:none">
