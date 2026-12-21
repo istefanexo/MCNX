@@ -1,0 +1,32 @@
+# Created with MCNX packaging templates (winget-pkgs schema 1.6.0)
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+
+PackageIdentifier: istefanexo.MCNX
+PackageVersion: 1.1.0
+PackageLocale: en-US
+Publisher: istefanexo
+PublisherUrl: https://github.com/istefanexo
+PublisherSupportUrl: https://github.com/istefanexo/MCNX/issues
+Author: istefanexo
+PackageName: MCNX
+PackageUrl: https://github.com/istefanexo/MCNX
+License: Apache-2.0
+LicenseUrl: https://github.com/istefanexo/MCNX/blob/main/LICENSE
+Copyright: Copyright (c) 2026 istefanexo
+ShortDescription: Fast, lightweight, clutter-free launcher for Minecraft: Java Edition (Fabric, NeoForge & Vanilla) and Bedrock (Vanilla).
+Description: >-
+  MCNX is an open-source, lightweight (~11 MB) Windows launcher for Minecraft: Java Edition
+  with 1-click Fabric, NeoForge, and Vanilla launching, isolated per-version profiles,
+  Modrinth/CurseForge explorer, 1-click .mrpack modpacks, interactive 3D skin & Microsoft
+  cape manager, automatic Eclipse Temurin Java runtime download, and SHA-256 verified updates.
+Moniker: mcnx
+Tags:
+  - minecraft
+  - launcher
+  - fabric
+  - neoforge
+  - gaming
+  - open-source
+ReleaseNotesUrl: https://github.com/istefanexo/MCNX/releases/tag/v1.1.0
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

@@ -97,7 +97,8 @@
               <div class="row-between">
                 <div class="section-label" style="margin:0" data-i18n="version_label">Versão selecionada</div>
                 <div class="segmented accent" id="mode-segment">
-                  <button data-mode="fabric" class="active" data-i18n="mode_fabric">Fabric + Mods</button>
+                  <button data-mode="fabric" class="active" data-i18n="mode_fabric">Fabric</button>
+                  <button data-mode="neoforge" data-i18n="mode_neoforge">NeoForge</button>
                   <button data-mode="vanilla" data-i18n="mode_vanilla">Vanilla</button>
                 </div>
               </div>
@@ -130,7 +131,7 @@
               <div class="progress-box" id="progress-box">
                 <div class="launch-steps" id="launch-steps" style="display:none">
                   <div class="l-step" data-stage="version"><span class="l-dot"></span><span data-i18n="step_version">Versão</span></div>
-                  <div class="l-step" data-stage="fabric"><span class="l-dot"></span><span>Fabric</span></div>
+                  <div class="l-step" data-stage="fabric"><span class="l-dot"></span><span data-i18n="step_loader">Loader</span></div>
                   <div class="l-step" data-stage="java"><span class="l-dot"></span><span>Java</span></div>
                   <div class="l-step" data-stage="mods"><span class="l-dot"></span><span>Mods</span></div>
                   <div class="l-step" data-stage="launch"><span class="l-dot"></span><span data-i18n="step_launch">Abrir</span></div>
@@ -161,10 +162,11 @@
             </div>
 
             <aside class="hero-aside" id="home-skin-card">
-              <button class="hero-skin-btn" id="btn-home-skin" type="button" data-i18n-title="home_skin_edit" title="Personalizar skin">
+              <div class="hero-skin-btn" id="btn-home-skin" role="button" tabindex="0" data-i18n-title="home_skin_edit" title="Personalizar skin">
+                <canvas class="home-skin-canvas" id="home-skin-canvas" width="156" height="196"></canvas>
                 <img id="home-skin-img" alt="Skin" />
                 <span class="hero-skin-name" id="home-skin-name">Jogador</span>
-              </button>
+              </div>
               <div class="hero-stats">
                 <div class="hero-stat"><span class="hero-stat-k" data-i18n="stat_mods">Mods</span><strong id="home-stat-mods">0</strong></div>
                 <div class="hero-stat"><span class="hero-stat-k" data-i18n="stat_ram">RAM</span><strong id="home-stat-ram">4 GB</strong></div>
@@ -277,14 +279,17 @@
         <!-- VIEW: SKIN -->
         <section class="view" id="view-skin">
           <div class="skin-layout">
-            <div class="skin-stage">
-              <div>
-                <img id="skin-front-img" alt="Frente" />
-                <div class="skin-cap" data-i18n="skin_front">Frente</div>
+            <div class="skin-3d-stage">
+              <canvas class="skin-3d-canvas" id="skin-3d-canvas" width="320" height="310"></canvas>
+              <div class="skin-3d-controls">
+                <button class="btn btn-sm btn-ghost" id="btn-skin-front" type="button" data-i18n="skin_front">Frente</button>
+                <button class="btn btn-sm btn-ghost" id="btn-skin-back" type="button" data-i18n="skin_back">Costas</button>
+                <button class="btn btn-sm btn-ghost" id="btn-skin-spin" type="button" data-i18n="skin_spin">Girar</button>
               </div>
-              <div>
+              <div class="skin-cap" data-i18n="skin_drag_hint">Arraste para girar 3D · 2× clique para resetar</div>
+              <div class="skin-fallback-2d" style="display:none">
+                <img id="skin-front-img" alt="Frente" />
                 <img id="skin-back-img" alt="Costas" />
-                <div class="skin-cap" data-i18n="skin_back">Costas</div>
               </div>
             </div>
             <div class="card" style="display:flex; flex-direction:column; gap:12px">
@@ -302,6 +307,14 @@
                 Aceita PNG 64×64, 64×32 ou HD. Aplicar envia direto para sua conta Microsoft.
               </div>
             </div>
+          </div>
+
+          <div class="card capes-card" style="margin-top:14px">
+            <div class="row-between" style="margin-bottom:10px">
+              <div class="section-label" style="margin:0" data-i18n="capes_title">Capas da conta Microsoft</div>
+              <button class="btn btn-sm btn-ghost" id="btn-capes-refresh" type="button" data-i18n="capes_refresh">Atualizar</button>
+            </div>
+            <div class="capes-grid" id="capes-grid"></div>
           </div>
         </section>
 
@@ -514,6 +527,7 @@
         <button data-cat="all" class="active" data-i18n="chip_all">Todas</button>
         <button data-cat="installed" data-i18n="chip_installed">Instaladas</button>
         <button data-cat="fabric">Fabric</button>
+        <button data-cat="neoforge">NeoForge</button>
         <button data-cat="vanilla">Vanilla</button>
       </div>
       <div class="modal-list" id="ver-list"></div>
@@ -664,6 +678,7 @@
   <div class="win-resize edge-se" data-resize="bottom-right"></div>
 
   <script src="app.js"></script>
+  <script src="skin3d.js"></script>
   <script src="features.js"></script>
 </body>
 </html>

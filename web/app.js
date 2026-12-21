@@ -7,8 +7,8 @@
     pt: {
       subtitle: "Minecraft sem launcher", nav_play: "Jogar", nav_content: "Conteúdo",
       nav_explore: "Explorar", nav_skin: "Skin", nav_settings: "Configurações",
-      version_label: "Versão selecionada", mode_fabric: "Fabric + Mods", mode_vanilla: "Vanilla",
-      play: "Jogar", play_vanilla: "Jogar (Vanilla)", working: "Preparando…",
+      version_label: "Versão selecionada", mode_fabric: "Fabric", mode_neoforge: "NeoForge", mode_vanilla: "Vanilla",
+      play: "Jogar", play_neoforge: "Jogar (NeoForge)", play_vanilla: "Jogar (Vanilla)", working: "Preparando…",
       copy_error: "Copiar erro", retry: "Tentar novamente", install_file: "Instalar .jar / .zip / .mrpack",
       console_btn: "Detalhes", delete_ver: "Excluir versão", quickplay_title: "Acesso rápido (Quick Play)",
       see_all: "Ver todos →", tab_mods: "Mods", tab_shaders: "Shaders", tab_packs: "Texturas", tab_worlds: "Mundos",
@@ -140,12 +140,20 @@
       profile_del_title: "Excluir perfil",
       fix_culprit_btn: "Desativar {jar} e abrir",
       playtime_suffix: "jogadas",
+      step_loader: "Loader",
+      skin_drag_hint: "Arraste para girar 3D · 2× clique para resetar",
+      skin_spin: "Girar",
+      capes_title: "Capas da conta Microsoft",
+      capes_refresh: "Atualizar",
+      capes_none: "Sem capa",
+      capes_empty: "Nenhuma capa encontrada nesta conta Microsoft.",
+      capes_login_hint: "Conecte sua conta Microsoft (fora do modo Offline) para ver e trocar suas capas.",
     },
     en: {
       subtitle: "Minecraft without launcher", nav_play: "Play", nav_content: "Content",
       nav_explore: "Explore", nav_skin: "Skin", nav_settings: "Settings",
-      version_label: "Selected version", mode_fabric: "Fabric + Mods", mode_vanilla: "Vanilla",
-      play: "Play", play_vanilla: "Play (Vanilla)", working: "Working…",
+      version_label: "Selected version", mode_fabric: "Fabric", mode_neoforge: "NeoForge", mode_vanilla: "Vanilla",
+      play: "Play", play_neoforge: "Play (NeoForge)", play_vanilla: "Play (Vanilla)", working: "Working…",
       copy_error: "Copy error", retry: "Try again", install_file: "Install .jar / .zip / .mrpack",
       console_btn: "Details", delete_ver: "Delete version", quickplay_title: "Quick Play",
       see_all: "See all →", tab_mods: "Mods", tab_shaders: "Shaders", tab_packs: "Packs", tab_worlds: "Worlds",
@@ -277,6 +285,14 @@
       profile_del_title: "Delete profile",
       fix_culprit_btn: "Disable {jar} & launch",
       playtime_suffix: "played",
+      step_loader: "Loader",
+      skin_drag_hint: "Drag to rotate 3D · double-click to reset",
+      skin_spin: "Spin",
+      capes_title: "Microsoft Account Capes",
+      capes_refresh: "Refresh",
+      capes_none: "No cape",
+      capes_empty: "No capes found on this Microsoft account.",
+      capes_login_hint: "Sign in with Microsoft (outside Offline mode) to view and switch your capes.",
     },
   };
 
@@ -289,7 +305,7 @@
     verCat: "all",
     settings: {
       lang: "pt", memory_gb: 4, close_on_launch: true, allow_pre: false,
-      vanilla_mode: false, jvm_profile: "auto", fullscreen: false, resolution: "default",
+      vanilla_mode: false, mod_loader: "fabric", jvm_profile: "auto", fullscreen: false, resolution: "default",
       theme_mode: "dark", theme_preset: "default", custom_themes: [], reduced_motion: false,
       low_end_mode: false, auto_update: true, ui_scale: "auto",
     },
@@ -382,12 +398,14 @@
     {
       date: "20/12/2026",
       version: { pt: "v1.1.0", en: "v1.1.0" },
-      title: { pt: "Perfis isolados, Modpacks em 1 clique e Crash-Fix", en: "Isolated profiles, 1-click Modpacks & Crash-Fix" },
+      title: { pt: "NeoForge, Skin 3D + Capas, Perfis isolados e Modpacks", en: "NeoForge, 3D Skin + Capes, Isolated Profiles & Modpacks" },
       items: [
+        { type: "new", pt: "Suporte completo ao NeoForge (1.20.2+): escolha Fabric, NeoForge ou Vanilla na Home, instale o loader oficial com verificação SHA-256 e baixe mods NeoForge no Explorar sem misturar com o Fabric.", en: "Full NeoForge support (1.20.2+): pick Fabric, NeoForge or Vanilla right on Home, install the official SHA-256 verified loader and download NeoForge mods in Explore isolated from Fabric." },
+        { type: "new", pt: "Prévia 3D interativa da sua Skin (arraste para girar em <canvas> leve, sem peso extra) e gerenciador de Capas oficiais da conta Microsoft.", en: "Interactive 3D Skin preview (drag to rotate on a lightweight <canvas>, zero bloat) plus official Microsoft account Capes manager." },
         { type: "new", pt: "Perfis isolados por versão (ex.: Survival, PvP, Técnico): troque de conjunto de mods em 1 clique sem perder a simplicidade da Home.", en: "Isolated per-version profiles (e.g., Survival, PvP, Technical): switch mod sets in 1 click while keeping the Home clean." },
         { type: "new", pt: "Nova aba Modpacks no Explorar: busque e instale pacotes .mrpack do Modrinth (ex.: Fabulously Optimized) em um perfil próprio com 1 clique.", en: "New Modpacks tab in Explore: search and install Modrinth .mrpack packs (e.g., Fabulously Optimized) into a dedicated profile in 1 click." },
-        { type: "new", pt: "Cura de crash em 1 clique: quando um mod quebrar o jogo ao abrir, o MCNX identifica o .jar culpado e oferece o botão \"Desativar e abrir\".", en: "1-click crash fix: when a mod crashes Minecraft on startup, MCNX identifies the culprit .jar and offers a \"Disable & launch\" button." },
-        { type: "new", pt: "Tempo jogado registrado automaticamente por versão/perfil (zero consumo durante o jogo) e auto-update in-app com barra de progresso e SHA-256.", en: "Automatic per-version/profile playtime tracking (zero overhead in-game) plus SHA-256 verified in-app auto-updater with progress bar." },
+        { type: "new", pt: "Cura de crash em 1 clique (Fabric e NeoForge): identifica o .jar culpado e oferece o botão \"Desativar e abrir\", além de tempo jogado automático e auto-update SHA-256 in-app.", en: "1-click crash fix (Fabric & NeoForge): identifies the culprit .jar with a \"Disable & launch\" button, plus automatic playtime tracking and SHA-256 verified in-app auto-update." },
+        { type: "imp", pt: "Manifestos oficiais de empacotamento para winget e Scoop incluídos no repositório.", en: "Official winget and Scoop packaging manifests included in the repository." },
       ],
     },
     {
@@ -531,7 +549,10 @@
     $("topbar-title").textContent = titles[name] || "MCNX";
     if (name === "bedrock") renderBedrockView();
     if (name === "content") refreshContent();
-    if (name === "skin") refreshSkin();
+    if (name === "skin") {
+      refreshSkin();
+      if (window.__MCNX_FEATURES && window.__MCNX_FEATURES.onSkinViewOpen) window.__MCNX_FEATURES.onSkinViewOpen();
+    }
     if (name === "settings") renderSettingsUI();
   }
 
@@ -596,11 +617,19 @@
     }
   }
 
+  function activeLoader() {
+    const ml = String((S.settings && S.settings.mod_loader) || "").toLowerCase();
+    if (ml === "fabric" || ml === "neoforge" || ml === "vanilla") return ml;
+    return S.settings && S.settings.vanilla_mode ? "vanilla" : "fabric";
+  }
+
   function renderPlayHero() {
     const e = selectedEntry();
-    const vm = Boolean(S.settings.vanilla_mode);
+    const loader = activeLoader();
+    const vm = loader === "vanilla";
+    const nf = loader === "neoforge";
     document.querySelectorAll("#mode-segment button").forEach((b) => {
-      b.classList.toggle("active", (b.dataset.mode === "vanilla") === vm);
+      b.classList.toggle("active", b.dataset.mode === loader);
     });
     if (!e) {
       $("play-v-title").textContent = S.settings.lang === "pt" ? "Nenhuma versão" : "No version";
@@ -615,6 +644,10 @@
         $("play-v-meta").textContent = ready
           ? (S.settings.lang === "pt" ? "Vanilla · pronta (sem mods)" : "Vanilla · ready (no mods)")
           : (S.settings.lang === "pt" ? "Vanilla · baixa em 1 clique" : "Vanilla · 1-click download");
+      } else if (nf) {
+        $("play-v-meta").textContent = S.settings.lang === "pt"
+          ? "NeoForge · instala e abre em 1 clique"
+          : "NeoForge · 1-click install & launch";
       } else {
         const k = e.kind === "vanilla" ? "Vanilla" : e.kind;
         $("play-v-meta").textContent = ready
@@ -624,7 +657,7 @@
       $("nav-mods-badge").textContent = String(e.mod_count || 0);
     }
     $("btn-play").disabled = S.busy || !e;
-    $("btn-play-label").textContent = S.busy ? tr("working") : (vm ? tr("play_vanilla") : tr("play"));
+    $("btn-play-label").textContent = S.busy ? tr("working") : (vm ? tr("play_vanilla") : (nf ? tr("play_neoforge") : tr("play")));
     $("btn-delete-ver").disabled = S.busy || !e || !e.installed;
     const btnSc = $("btn-create-shortcut");
     if (btnSc) btnSc.disabled = S.busy || !e;
@@ -784,6 +817,7 @@
       if (q && !nm.includes(q) && !e.kind.toLowerCase().includes(q)) return false;
       if (S.verCat === "installed") return e.installed;
       if (S.verCat === "fabric") return e.installed && e.kind.toLowerCase().includes("fabric");
+      if (S.verCat === "neoforge") return e.installed && e.kind.toLowerCase().includes("neoforge");
       if (S.verCat === "vanilla") return e.installed && e.kind.toLowerCase() === "vanilla";
       return true;
     });
@@ -1237,11 +1271,14 @@
   }
   function paintSkinState(st) {
     if (!st) return;
-    $("skin-front-img").src = "data:image/png;base64," + st.front_b64;
-    $("skin-back-img").src = "data:image/png;base64," + st.back_b64;
+    if ($("skin-front-img") && st.front_b64) $("skin-front-img").src = "data:image/png;base64," + st.front_b64;
+    if ($("skin-back-img") && st.back_b64) $("skin-back-img").src = "data:image/png;base64," + st.back_b64;
     document.querySelectorAll("#skin-variant-seg button").forEach((b) => b.classList.toggle("active", b.dataset.var === st.variant));
     $("skin-file-info").textContent = st.name ? `${st.name} · ${st.width}×${st.height}` : (st.source === "account" ? (S.settings.lang === "pt" ? "Skin atual da conta" : "Current account skin") : "");
     $("btn-skin-apply").disabled = !st.has_raw;
+    if (window.__MCNX_FEATURES && window.__MCNX_FEATURES.onSkinUpdate) {
+      window.__MCNX_FEATURES.onSkinUpdate(st.texture_b64, st.variant);
+    }
   }
 
   // ---- TEMAS & REDUZIR ANIMAÇÕES (logica compartilhada em theme.js) ----
@@ -1592,7 +1629,7 @@
       if (r) { S._accSeq = (S._accSeq || 0) + 1; S.offline = r.offline; S.account = r.account; renderAccountUI(); }
     };
     document.querySelectorAll("#mode-segment button").forEach((b) => {
-      b.onclick = () => saveSetting("vanilla_mode", b.dataset.mode === "vanilla");
+      b.onclick = () => saveSetting("mod_loader", b.dataset.mode);
     });
     $("btn-open-versions").onclick = () => {
       $("ver-search").value = "";
@@ -1641,8 +1678,8 @@
     $("btn-create-shortcut").onclick = () => {
       const e = selectedEntry();
       if (!e || S.busy) return;
-      const mode = S.settings.vanilla_mode ? "vanilla" : "fabric";
-      const modeLbl = tr(S.settings.vanilla_mode ? "mode_vanilla" : "mode_fabric");
+      const mode = activeLoader();
+      const modeLbl = tr(mode === "vanilla" ? "mode_vanilla" : (mode === "neoforge" ? "mode_neoforge" : "mode_fabric"));
       const pt = S.settings.lang === "pt";
       $("shortcut-desc").textContent = pt
         ? `Abrir o Minecraft ${e.base} direto (${modeLbl}), sem abrir o MCNX. O MCNX confere e conserta os mods dessa versão em segundo plano, com uma tela de carregamento limpa.`
@@ -1662,7 +1699,7 @@
       btn.disabled = true;
       btn.textContent = tr("shortcut_creating");
       try {
-        const r = await api().create_shortcut(e.base, S.settings.vanilla_mode ? "vanilla" : "fabric", dests);
+        const r = await api().create_shortcut(e.base, activeLoader(), dests);
         if (r && r.ok) {
           closeShortcut();
           showToast(tr("shortcut_done") + " " + (r.name || ""), "ok");
@@ -1822,7 +1859,10 @@
       });
     });
     const btnHomeSkin = $("btn-home-skin");
-    if (btnHomeSkin) btnHomeSkin.onclick = () => switchView("skin");
+    if (btnHomeSkin) btnHomeSkin.onclick = (ev) => {
+      if (ev && ev.target && ev.target.id === "home-skin-canvas") return;
+      switchView("skin");
+    };
     let resizeScaleTimer = null;
     window.addEventListener("resize", () => {
       if (((S.settings && S.settings.ui_scale) || "auto") !== "auto") return;
@@ -1981,6 +2021,9 @@
         if (extra.skin_front_b64) {
           const hs = $("home-skin-img");
           if (hs) hs.src = "data:image/png;base64," + extra.skin_front_b64;
+        }
+        if (extra.skin_tex_b64 && window.__MCNX_FEATURES && window.__MCNX_FEATURES.onSkinUpdate) {
+          window.__MCNX_FEATURES.onSkinUpdate(extra.skin_tex_b64, extra.skin_variant || "classic");
         }
       }
       if (qpSeq === (S._qpSeq || 0)) {
@@ -2142,7 +2185,7 @@
   }
 
   window.__MCNX_APP = {
-    S, tr, api, showToast, selectedEntry, launchGame, renderPlayHero,
+    S, tr, api, showToast, selectedEntry, launchGame, renderPlayHero, switchView,
     refreshEntries: async () => {
       try {
         const b = await api().get_bootstrap();

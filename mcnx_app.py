@@ -441,18 +441,20 @@ def _launch_direct_locked(argv, base):
             mode = str(argv[mi + 1]).strip().lower()
 
     st = mcnx_core.load_settings()
-    if mode == "vanilla":
-        vanilla_only = True
-    elif mode == "fabric":
-        vanilla_only = False
+    if mode in ("vanilla", "fabric", "neoforge"):
+        active_loader = mode
     else:
-        vanilla_only = bool(st.get("vanilla_mode", False))
+        active_loader = str(st.get("mod_loader") or ("vanilla" if st.get("vanilla_mode") else "fabric")).lower()
+        if active_loader not in ("fabric", "neoforge", "vanilla"):
+            active_loader = "fabric"
+    vanilla_only = (active_loader == "vanilla")
     snap = {
         "offline": False,
         "memory_gb": int(st["memory_gb"]),
         "close_on_launch": False,
         "allow_pre": bool(st["allow_pre"]),
         "vanilla_mode": vanilla_only,
+        "mod_loader": active_loader,
         "jvm_profile": str(st.get("jvm_profile") or "auto"),
         "fullscreen": bool(st.get("fullscreen", False)),
         "resolution": str(st.get("resolution") or "default"),
@@ -462,8 +464,9 @@ def _launch_direct_locked(argv, base):
     pt = str(snap["lang"]).lower().startswith("pt")
     lang = "pt" if pt else "en"
     theme = _splash_theme(st)
+    mode_lbl = "Vanilla" if vanilla_only else ("NeoForge + Mods" if active_loader == "neoforge" else "Fabric + Mods")
     bridge = _SplashBridge(
-        base, "Vanilla" if vanilla_only else "Fabric + Mods", lang, theme,
+        base, mode_lbl, lang, theme,
         st.get("low_end_mode"),
         bool(st.get("reduced_motion")) or bool(st.get("low_end_mode")),
     )

@@ -7,6 +7,138 @@
   let lastVersion = "";
   let currentCulprit = null;
   let profilesCache = [];
+  let homeSkin3D = null;
+  let tabSkin3D = null;
+  let lastSkinTex = "";
+  let lastSkinVar = "classic";
+  let lastCapeTex = "";
+  let capesLoaded = false;
+
+  function ensureSkin3D() {
+    const Lib = window.MCNXSkin3D;
+    if (!Lib || !Lib.SkinViewer3D) return;
+    if (!homeSkin3D && $("home-skin-canvas")) {
+      homeSkin3D = new Lib.SkinViewer3D($("home-skin-canvas"), {
+        yaw: -0.42,
+        pitch: 0.14,
+        onQuickClick: () => {
+          const A = app();
+          if (A && A.switchView) A.switchView("skin");
+        },
+      });
+      const btn = $("btn-home-skin");
+      if (btn) btn.classList.add("has-3d");
+    }
+    if (!tabSkin3D && $("skin-3d-canvas")) {
+      tabSkin3D = new Lib.SkinViewer3D($("skin-3d-canvas"), {
+        yaw: -0.44,
+        pitch: 0.14,
+      });
+    }
+  }
+
+  function applySkinTo3D(texB64, variant) {
+    ensureSkin3D();
+    if (texB64) lastSkinTex = texB64;
+    if (variant) lastSkinVar = variant;
+    [homeSkin3D, tabSkin3D].forEach((v) => {
+      if (!v) return;
+      if (lastSkinVar) v.setVariant(lastSkinVar);
+      if (lastSkinTex) v.setSkinBase64(lastSkinTex);
+      if (lastCapeTex) v.setCapeBase64(lastCapeTex);
+    });
+  }
+
+  function applyCapeTo3D(texB64) {
+    ensureSkin3D();
+    lastCapeTex = texB64 || "";
+    [homeSkin3D, tabSkin3D].forEach((v) => {
+      if (v) v.setCapeBase64(lastCapeTex);
+    });
+  }
+
+  async function refreshCapes(force = false) {
+    const A = app();
+    const grid = $("capes-grid");
+    if (!A || !A.api || !A.api() || !grid) return;
+    if (capesLoaded && !force) return;
+    grid.innerHTML = `<div class="capes-msg">${A.S.settings.lang === "pt" ? "Carregando capas…" : "Loading capes…"}</div>`;
+    try {
+      const r = await A.api().get_capes();
+      if (!r || !r.ok) {
+        capesLoaded = false;
+        const msg = (r && (r.error === "offline" || r.error === "no_account"))
+          ? A.tr("capes_login_hint")
+          : ((r && r.error) || A.tr("capes_login_hint"));
+        grid.innerHTML = `<div class="capes-msg">${msg}</div>`;
+        return;
+      }
+      capesLoaded = true;
+      renderCapes(r.capes || []);
+    } catch (err) {
+      grid.innerHTML = `<div class="capes-msg">${A.tr("capes_login_hint")}</div>`;
+    }
+  }
+
+  function renderCapes(capes) {
+    const A = app();
+    const grid = $("capes-grid");
+    if (!A || !grid) return;
+    grid.innerHTML = "";
+    const activeCape = (capes || []).find((c) => c.active);
+    applyCapeTo3D(activeCape ? activeCape.texture_b64 : "");
+    if (!capes || !capes.length) {
+      grid.innerHTML = `<div class="capes-msg">${A.tr("capes_empty")}</div>`;
+      return;
+    }
+
+    const mkTile = (id, name, previewB64, active) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cape-tile" + (active ? " active" : "");
+      if (previewB64) {
+        const img = document.createElement("img");
+        img.className = "cape-preview";
+        img.alt = name;
+        img.src = "data:image/png;base64," + previewB64;
+        btn.appendChild(img);
+      } else {
+        const box = document.createElement("div");
+        box.className = "cape-none-box";
+        box.textContent = "∅";
+        btn.appendChild(box);
+      }
+      const lbl = document.createElement("span");
+      lbl.className = "cape-name";
+      lbl.textContent = name;
+      btn.appendChild(lbl);
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          const res = await A.api().set_cape(id);
+          if (res && res.ok) {
+            renderCapes(res.capes || []);
+            A.showToast(
+              id
+                ? (A.S.settings.lang === "pt" ? `Capa "${name}" equipada!` : `Cape "${name}" equipped!`)
+                : (A.S.settings.lang === "pt" ? "Capa ocultada." : "Cape hidden."),
+              "ok"
+            );
+          } else {
+            A.showToast((res && res.error) || "Erro ao alterar capa", "err");
+          }
+        } finally {
+          btn.disabled = false;
+        }
+      };
+      return btn;
+    };
+
+    grid.appendChild(mkTile("", A.tr("capes_none"), "", !activeCape));
+    capes.forEach((c) => {
+      grid.appendChild(mkTile(c.id, c.alias || "Cape", c.preview_b64 || "", Boolean(c.active)));
+    });
+  }
 
   function app() {
     return window.__MCNX_APP || null;
@@ -211,6 +343,38 @@
         }
       };
     }
+
+    const btnFront = $("btn-skin-front");
+    if (btnFront) btnFront.onclick = () => { ensureSkin3D(); if (tabSkin3D) { tabSkin3D.autoSpin = false; tabSkin3D.setView(-0.35, 0.12); } const sp = $("btn-skin-spin"); if (sp) sp.classList.remove("active"); };
+    const btnBack = $("btn-skin-back");
+    if (btnBack) btnBack.onclick = () => { ensureSkin3D(); if (tabSkin3D) { tabSkin3D.autoSpin = false; tabSkin3D.setView(Math.PI - 0.35, 0.12); } const sp = $("btn-skin-spin"); if (sp) sp.classList.remove("active"); };
+    const btnSpin = $("btn-skin-spin");
+    if (btnSpin) btnSpin.onclick = () => {
+      ensureSkin3D();
+      if (!tabSkin3D) return;
+      tabSkin3D.autoSpin = !tabSkin3D.autoSpin;
+      btnSpin.classList.toggle("active", tabSkin3D.autoSpin);
+      tabSkin3D.start();
+    };
+    const btnCapesRef = $("btn-capes-refresh");
+    if (btnCapesRef) btnCapesRef.onclick = () => refreshCapes(true);
+
+    // Garante que clicar no botao da skin da Home (fora do arraste) ainda funciona via teclado
+    const btnHomeSkin = $("btn-home-skin");
+    if (btnHomeSkin) {
+      btnHomeSkin.onclick = (ev) => {
+        if (ev.target && ev.target.id === "home-skin-canvas") return;
+        const A = app();
+        if (A && A.switchView) A.switchView("skin");
+      };
+      btnHomeSkin.onkeydown = (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          const A = app();
+          if (A && A.switchView) A.switchView("skin");
+        }
+      };
+    }
   }
 
   window.__MCNX_FEATURES = {
@@ -218,6 +382,12 @@
     refreshProfiles: () => refreshProfiles(true),
     onPlayError,
     onPlaytimeUpdated: () => refreshProfiles(true),
+    onSkinUpdate: (texB64, variant) => applySkinTo3D(texB64, variant),
+    onSkinViewOpen: () => {
+      ensureSkin3D();
+      if (tabSkin3D) tabSkin3D.render();
+      refreshCapes(false);
+    },
   };
 
   if (document.readyState === "loading") {

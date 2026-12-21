@@ -29,15 +29,18 @@ O **MCNX** foi feito para resolver exatamente isso:
 ## Visão geral — O que o MCNX faz
 
 ### Jogar rápido e sem dor de cabeça
-- **1 clique para jogar (`Fabric + Mods` ou `Vanilla`):** instala versões automaticamente em paralelo (`client.jar`, bibliotecas e recursos) sem precisar abrir e fechar o Vanilla antes.
-- **Todas as versões (1.12.2 até a mais recente):** seletor rápido com busca (`Ctrl+K`) e filtros (*Todas / Instaladas / Fabric / Vanilla*).
+- **1 clique para jogar (`Fabric`, `NeoForge` ou `Vanilla`):** instala versões, loaders, bibliotecas e recursos em paralelo sem precisar abrir e fechar o Vanilla antes.
+- **Todas as versões (1.12.2 até a mais recente):** seletor rápido com busca (`Ctrl+K`) e filtros (*Todas / Instaladas / Fabric / NeoForge / Vanilla*).
+- **Perfis isolados por versão & Tempo jogado:** crie conjuntos separados de mods na mesma versão (*Survival*, *PvP*, *Técnico*) e acompanhe o tempo jogado sem pesar nada durante o jogo.
+- **Crash-Fix em 1 clique:** quando um mod Fabric ou NeoForge quebrar a abertura do jogo, o MCNX aponta o `.jar` culpado e oferece o botão **"Desativar e abrir"**.
 - **Quick Play direto na tela inicial:** entre em 1 clique nos seus mundos recentes (`saves/`) ou servidores salvos (`servers.dat`) e faça **backup em `.zip`** de qualquer mundo com um clique.
 - **Auto-Java oficial:** se faltar o Java exigido pela versão (Java 8, 17 ou 21), baixa automaticamente o **Eclipse Temurin JRE** oficial verificado por SHA-256.
 - **Tuning automático de desempenho (GC):** perfil **Auto / ZGC / G1GC / Puro** (ativa Generational ZGC no Java 21+ para reduzir travadinhas e G1GC afinado no Java 17/8) + slider suave de memória RAM com indicador inteligente.
 
 ### Mods, Shaders, Texturas e Modpacks sob seu controle
-- **Otimização automática verificada:** instala Fabric + os melhores mods de performance direto do **Modrinth** (sempre escolhendo a build compatível mais baixada, verificando SHA-512 e resolvendo conflitos sozinho).
-- **Mods organizados por versão:** cada versão guarda seu conjunto separado em `.minecraft/mods/Mods Ver/<versão>/` — trocar de versão nunca apaga nem mistura mods.
+- **Otimização automática & Suporte a NeoForge:** instala **Fabric** (com mods de FPS verificados no Modrinth e resolução automática de conflitos) ou **NeoForge** (1.20.2+, instalador oficial verificado por SHA-256) com pastas isoladas para nunca misturar loaders.
+- **Modpacks do Modrinth em 1 clique (`.mrpack`):** busque e instale pacotes completos (como *Fabulously Optimized*) direto em **Explorar → Modpacks** dentro de um perfil isolado.
+- **Mods organizados por versão:** cada versão guarda seu conjunto separado em `.minecraft/mods/Mods Ver/<versão>/` (e `_neoforge/` / `_profiles/`) — trocar de versão nunca apaga nem mistura mods.
 - **Gerenciador visual de Conteúdo (4 abas):**
   - **Mods:** ligue/desligue cada mod individualmente (sem resetar a rolagem), **Ativar/Desativar todos**, **Atualizar tudo** em lote no Modrinth (1 requisição) e **Exportar `.mrpack`**.
   - **Shaders & Texturas:** liste, ative/desative, remova ou **arraste arquivos `.zip`** direto para a janela.
@@ -50,7 +53,8 @@ O **MCNX** foi feito para resolver exatamente isso:
 - **Temas completos:** alternância **Claro / Escuro** com sincronização de borda DWM, **3 temas padrão estilizados** (*Sakura Anime*, *Armadura Tech* e *Esmeralda Craft*) além do *MCNX Padrão*, e **criador de temas personalizados** com prévia ao vivo.
 - **Acessibilidade & Idiomas:** botão direto de **Reduzir animações** (ativar/desativar), atalhos de teclado (`Ctrl+K`, `Ctrl+F`, `Ctrl+L`, `Ctrl+,`) e suporte completo a **Português (BR)** e **English**.
 - **Novidades & Modo leve:** um botão **Novidades** na barra lateral (com selo `!` quando há novidade) que abre um changelog simples, além do botão de **Modo leve** nas Configurações (sugerido automaticamente em PCs com 4 GB / 2 núcleos) que desliga desfoques, sombras e animações para computadores mais fracos.
-- **Skin do jogador:** prévia 2D de **frente e costas** (Clássico ou Slim), avatar da sua conta na barra lateral e upload direto para a conta Microsoft.
+- **Skin 3D interativa & Capas da conta Microsoft:** prévia 3D leve em `<canvas>` puro (arraste para girar, Clássico ou Slim, sem bibliotecas pesadas), envio direto de skin e troca das suas capas oficiais Microsoft dentro do MCNX.
+- **Auto-Update in-app com SHA-256:** avisa quando sai versão nova no GitHub, baixa com barra de progresso e verificação SHA-256 obrigatória e aplica ao reiniciar (com chave liga/desliga nas Configurações).
 - **Conta Microsoft (multi-conta) ou Offline:** login oficial por código de dispositivo, troca rápida entre múltiplas contas salvas e modo Offline para singleplayer.
 
 ### Minecraft: Bedrock Edition (Vanilla)
@@ -80,6 +84,7 @@ Baixe na aba **[Releases do GitHub](https://github.com/istefanexo/MCNX/releases/
 | **`MCNX-Setup-1.1.0.exe`** | Uso padrão no Windows | Assistente clássico (*Avançar → Licença → Pasta de destino → Atalhos → Instalar*), com desinstalador oficial no Windows (não exige administrador). |
 | **`MCNX-Portable-1.1.0.zip`** | Pendrive ou pasta solta | Extraia onde quiser e abra `MCNX.exe`. Com o arquivo `mcnx-portable.flag` ao lado do executável, todos os dados ficam salvos em `./MCNX-Data/`. |
 | **`SHA256SUMS.txt`** | Verificação de integridade | Confira o hash SHA-256 oficial dos arquivos baixados. |
+| **`winget` / `Scoop`** | Gerenciadores de pacotes Windows | Manifestos prontos em [`packaging/`](packaging/README.md). |
 
 ---
 

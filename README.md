@@ -29,15 +29,18 @@ The official Minecraft launcher became **slow and bloated**:
 ## Overview — What MCNX Does
 
 ### Fast, Frictionless Launching
-- **1-Click Launch (`Fabric + Mods` or `Vanilla`):** downloads missing versions, libraries, and assets in parallel — no need to open and close Vanilla first.
-- **Wide Version Support (1.12.2 to latest):** instant searchable version picker (`Ctrl+K`) with filters (*All / Installed / Fabric / Vanilla*).
+- **1-Click Launch (`Fabric`, `NeoForge`, or `Vanilla`):** downloads missing versions, loaders, libraries, and assets in parallel — no need to open and close Vanilla first.
+- **Wide Version Support (1.12.2 to latest):** instant searchable version picker (`Ctrl+K`) with filters (*All / Installed / Fabric / NeoForge / Vanilla*).
+- **Isolated Per-Version Profiles & Playtime Tracking:** create dedicated mod profiles per version (*Survival*, *PvP*, *Technical*) and track playtime automatically with zero in-game overhead.
+- **1-Click Crash-Fix:** when a Fabric or NeoForge mod breaks startup, MCNX identifies the culprit `.jar` and offers a **"Disable & launch"** recovery button.
 - **Quick Play on Home Screen:** jump straight into your recent worlds (`saves/`) or saved servers (`servers.dat`) in 1 click, plus **1-click `.zip` world backups**.
 - **Automatic Official Java Runtime:** if a version requires Java 8, 17, or 21 and it's missing, MCNX automatically downloads the official **Eclipse Temurin JRE** (verified via SHA-256).
 - **Smart JVM Tuning (GC):** selectable **Auto / ZGC / G1GC / Stock** profiles (Auto enables Generational ZGC on Java 21+ to cut stutters and tuned G1GC on Java 17/8) plus a smooth RAM slider with recommended-range guidance.
 
 ### Full Control Over Mods, Shaders, Packs & Modpacks
-- **Verified Auto-Optimization:** installs Fabric and a curated performance set from **Modrinth** (picking the most downloaded compatible build, verifying SHA-512, and resolving dependency/version conflicts automatically).
-- **Per-Version Mod Isolation:** each version stores its mods separately in `.minecraft/mods/Mods Ver/<version>/` — switching versions never wipes or mixes your mods.
+- **Verified Auto-Optimization & NeoForge Support:** installs **Fabric** (with curated Modrinth performance mods + automatic conflict resolution) or **NeoForge** (1.20.2+, official SHA-256 verified installer) with isolated mod folders so loaders never mix.
+- **1-Click Modrinth Modpacks (`.mrpack`):** search and install full modpacks (e.g., *Fabulously Optimized*) straight from the **Explore → Modpacks** tab into an isolated profile.
+- **Per-Version Mod Isolation:** each version stores its mods separately in `.minecraft/mods/Mods Ver/<version>/` (and `_neoforge/` / `_profiles/`) — switching versions never wipes or mixes your mods.
 - **4-Tab Content Manager:**
   - **Mods:** individual toggle switches (preserving scroll position), **Enable / Disable All**, batch **Update** via Modrinth (single request), and **Export `.mrpack`**.
   - **Shaders & Resource Packs:** list, toggle, remove, or **drag & drop `.zip`** packs directly onto the window.
@@ -50,7 +53,8 @@ The official Minecraft launcher became **slow and bloated**:
 - **Themes & Customizer:** **Dark / Light** mode with live Windows DWM border sync, **3 built-in styled themes** (*Sakura Anime*, *Tech Armor*, *Craft Emerald*) alongside *MCNX Default*, plus a **Custom Theme Creator** with live preview.
 - **Accessibility & Languages:** simple **Reduce animations** toggle (on/off), keyboard shortcuts (`Ctrl+K`, `Ctrl+F`, `Ctrl+L`, `Ctrl+,`), and full **English** & **Portuguese (BR)** localization.
 - **What's New & Light Mode:** a **What's New** button in the sidebar (with a `!` badge for new updates) that opens a simple changelog, plus a **Light mode** toggle in Settings (auto-suggested on 4 GB / 2-core PCs) that turns off blur, shadows and animations for slower computers.
-- **Player Skin Manager:** front & back 2D preview (Classic or Slim), live account avatar in the sidebar, and direct upload to your Microsoft account.
+- **Interactive 3D Skin & Microsoft Capes Manager:** drag-to-rotate lightweight `<canvas>` 3D player preview (Classic or Slim, zero heavy 3D libraries), direct skin upload, and official Microsoft account cape switching right inside MCNX.
+- **In-App SHA-256 Auto-Updater:** notifies when a new GitHub release drops, downloads with live progress bar and mandatory SHA-256 verification, and updates on restart (toggleable in Settings).
 - **Microsoft Account (Multi-Account) & Offline Mode:** official device-code login, quick switching between multiple saved accounts, and Offline mode for singleplayer.
 
 ### Minecraft: Bedrock Edition (Vanilla)
@@ -80,6 +84,7 @@ Download from **[GitHub Releases](https://github.com/istefanexo/MCNX/releases/la
 | **`MCNX-Setup-1.1.0.exe`** | Standard Windows install | Classic setup wizard (*Next → License → Install folder → Shortcuts → Install*) with official Windows uninstaller (no admin required by default). |
 | **`MCNX-Portable-1.1.0.zip`** | USB drive or standalone folder | Extract anywhere and run `MCNX.exe`. With `mcnx-portable.flag` next to the executable, all data stays inside `./MCNX-Data/`. |
 | **`SHA256SUMS.txt`** | Integrity verification | Official SHA-256 checksums for all release downloads. |
+| **`winget` / `Scoop`** | Windows package managers | Official manifests ready in [`packaging/`](packaging/README.md). |
 
 ---
 

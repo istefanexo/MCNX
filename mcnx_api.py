@@ -33,6 +33,8 @@ import mcnx_core
 import mcnx_mods
 import mcnx_cf
 import mcnx_skin
+import mcnx_capes
+import mcnx_neoforge
 import mcnx_ui_kit
 import mcnx_updater
 import mcnx_profiles
@@ -205,6 +207,23 @@ def _skin_front_b64(width=156, height=224):
         if skin_obj is None:
             skin_obj = mcnx_skin.default_skin()
         return mcnx_skin.render_skin_front_png_b64(skin_obj, variant="classic", width=width, height=height, bg=(26, 26, 32))
+    except Exception:
+        return ""
+
+
+def _skin_texture_b64(skin_obj=None):
+    try:
+        if skin_obj is None:
+            loc = mcnx_skin.load_local_skin()
+            if loc:
+                skin_obj = mcnx_skin.skin_from_png(loc[0])
+        if skin_obj is None:
+            acc_raw = mcnx_skin.load_account_skin_cache()
+            if acc_raw:
+                skin_obj = mcnx_skin.skin_from_png(acc_raw)
+        if skin_obj is None:
+            skin_obj = mcnx_skin.default_skin()
+        return base64.b64encode(mcnx_skin.png_bytes(64, 64, skin_obj.pix)).decode("ascii")
     except Exception:
         return ""
 
@@ -508,7 +527,7 @@ class McnxApi:
         """Cria atalho .lnk que abre a versao Java direto (sem abrir o launcher) com icone proprio."""
         if not mcnx_core._is_safe_version(base):
             return {"ok": False, "error": "Versão inválida."}
-        if mode not in ("fabric", "vanilla"):
+        if mode not in ("fabric", "neoforge", "vanilla"):
             mode = "fabric"
         dests = []
         for d in (["desktop"] if destinations is None else destinations):
@@ -535,7 +554,8 @@ class McnxApi:
                 target = cand.resolve() if cand.is_file() else Path(sys.executable).resolve()
             args = '--launch "%s" --mode %s' % (base, mode)
             safe_base = re.sub(r'[<>:"/\\|?*]+', "_", str(base)).strip() or "Java"
-            name = "Minecraft %s%s.lnk" % (safe_base, " (Vanilla)" if mode == "vanilla" else "")
+            suffix = " (Vanilla)" if mode == "vanilla" else (" (NeoForge)" if mode == "neoforge" else "")
+            name = "Minecraft %s%s.lnk" % (safe_base, suffix)
             desc = "Abrir Minecraft %s direto pelo MCNX" % base
             created = []
             for d in dests:
@@ -769,10 +789,13 @@ class McnxApi:
         }
 
     def get_bootstrap_extra(self):
+        sc = self._skin_cache
         return {
             "account": _account_snapshot(),
             "avatar_b64": _avatar_b64(size=34),
             "skin_front_b64": _skin_front_b64(width=156, height=224),
+            "skin_tex_b64": _skin_texture_b64(sc.get("skin")),
+            "skin_variant": sc.get("variant") or "classic",
             "quick_worlds": [
                 {
                     "folder": w["folder"], "name": w["name"], "date": w["date"],
@@ -861,6 +884,14 @@ class McnxApi:
             st["memory_gb"] = max(2, min(int(mcnx_core._total_ram_gb()), int(value)))
         elif key in ("close_on_launch", "allow_pre", "vanilla_mode", "fullscreen", "reduced_motion", "low_end_mode", "auto_update"):
             st[key] = bool(value)
+            if key == "vanilla_mode":
+                if st["vanilla_mode"]:
+                    st["mod_loader"] = "vanilla"
+                elif st.get("mod_loader") == "vanilla":
+                    st["mod_loader"] = "fabric"
+        elif key == "mod_loader" and value in ("fabric", "neoforge", "vanilla"):
+            st["mod_loader"] = value
+            st["vanilla_mode"] = (value == "vanilla")
         elif key == "jvm_profile" and value in ("auto", "zgc", "g1gc", "none"):
             st["jvm_profile"] = value
         elif key == "resolution" and value in ("default", "1280x720", "1920x1080", "2560x1440"):
@@ -1045,12 +1076,16 @@ class McnxApi:
             self._selected_base = base
             st["last_version"] = base
             mcnx_core.save_settings()
+        loader = str(st.get("mod_loader") or ("vanilla" if st.get("vanilla_mode") else "fabric")).lower()
+        if loader not in ("fabric", "neoforge", "vanilla"):
+            loader = "fabric"
         snap = {
             "offline": bool(self._offline),
             "memory_gb": int(st["memory_gb"]),
             "close_on_launch": bool(st["close_on_launch"]),
             "allow_pre": bool(st["allow_pre"]),
-            "vanilla_mode": bool(st.get("vanilla_mode", False)),
+            "vanilla_mode": (loader == "vanilla"),
+            "mod_loader": loader,
             "jvm_profile": str(st.get("jvm_profile") or "auto"),
             "fullscreen": bool(st.get("fullscreen", False)),
             "resolution": str(st.get("resolution") or "default"),
@@ -1134,13 +1169,48 @@ class McnxApi:
 
             account, warn_offline = self._pick_account(snap)
             mcnx_core.ensure_vanilla_json(version, self._log)
-            vanilla_only = bool(snap["vanilla_mode"])
+            mod_loader = str(snap.get("mod_loader") or ("vanilla" if snap.get("vanilla_mode") else "fabric")).lower()
+            vanilla_only = (mod_loader == "vanilla") or bool(snap.get("vanilla_mode"))
+            neoforge_mode = (mod_loader == "neoforge") and not vanilla_only
             vanilla_jar = MC_DIR / "versions" / version / (version + ".jar")
+            fabric_id = None
+            neoforge_id = None
+
+            def _ensure_java_for(vid):
+                comp = None
+                try:
+                    chain = mcnx.version_chain(MC_DIR, vid) or []
+                    for ce in chain:
+                        jv = ce.get("javaVersion") or {}
+                        if jv.get("component"):
+                            comp = jv["component"]
+                            break
+                    return mcnx.find_java(comp, MC_DIR)
+                except Exception:
+                    major = mcnx_v3.java_major_from_component(comp, version)
+                    self._progress("indeterminate", 0.0,
+                                   ("Baixando Java %d oficial…" if pt else "Downloading official Java %d…") % major,
+                                   stage="java")
+                    mcnx_v3.ensure_java_runtime(major, log=self._log)
+                    return mcnx.find_java(comp, MC_DIR)
 
             if vanilla_only:
-                self._log("Modo Vanilla ativo: pulando Fabric e mods.")
-                fabric_id = None
+                self._log("Modo Vanilla ativo: pulando loader e mods.")
                 final_id = version
+            elif neoforge_mode:
+                if not vanilla_jar.exists():
+                    self._progress("indeterminate", 0.0, "Baixando arquivos do jogo…" if pt else "Downloading game files…", stage="version")
+                    self._log("Primeira vez da %s: baixando base e recursos em paralelo..." % version)
+                    vchain = mcnx.version_chain(MC_DIR, version)
+                    mcnx.build_classpath(MC_DIR, vchain, version, quiet=True, progress_cb=_lib_prog)
+                    n_ast = mcnx.ensure_assets(MC_DIR, vchain, quiet=True, progress_cb=_ast_prog)
+                    self._log("Base %s pronta (%d recursos baixados)." % (version, n_ast))
+                java_for_nf = _ensure_java_for(version)
+                self._progress("indeterminate", 0.0, "Preparando NeoForge…" if pt else "Preparing NeoForge…", stage="fabric")
+                neoforge_id = mcnx_neoforge.find_neoforge_profile(version)
+                if not neoforge_id:
+                    neoforge_id = mcnx_neoforge.install_neoforge(version, java_path=java_for_nf, log=self._log)
+                final_id = neoforge_id
             else:
                 if not vanilla_jar.exists():
                     self._progress("indeterminate", 0.0, "Baixando arquivos do jogo…" if pt else "Downloading game files…", stage="version")
@@ -1161,26 +1231,15 @@ class McnxApi:
                 final_id = fabric_id or version
 
             # Java preflight com Auto-Download Adoptium Temurin
-            comp = None
-            try:
-                chain = mcnx.version_chain(MC_DIR, final_id) or []
-                for ce in chain:
-                    jv = ce.get("javaVersion") or {}
-                    if jv.get("component"):
-                        comp = jv["component"]
-                        break
-                mcnx.find_java(comp, MC_DIR)
-            except Exception:
-                major = mcnx_v3.java_major_from_component(comp, version)
-                self._progress("indeterminate", 0.0,
-                               ("Baixando Java %d oficial…" if pt else "Downloading official Java %d…") % major,
-                               stage="java")
-                mcnx_v3.ensure_java_runtime(major, log=self._log)
-                mcnx.find_java(comp, MC_DIR)
+            _ensure_java_for(final_id)
 
-            # Mods (somente no modo Fabric)
+            # Mods (Fabric ou NeoForge isolado)
             installed_bases = {e["base"] for e in self._entries if e["installed"]}
             installed_bases.add(version)
+            if neoforge_id:
+                self._progress("indeterminate", 0.0,
+                               "Preparando mods NeoForge…" if pt else "Preparing NeoForge mods…", stage="mods")
+                mcnx_neoforge.sync_neoforge_mods_to_root(version, log=self._log)
             if fabric_id:
                 slugs = mcnx_core.mods_set_slugs(self._log)
                 archive = ARCHIVE_ROOT / version
@@ -1267,7 +1326,8 @@ class McnxApi:
                 self._progress("indeterminate", 0.0, "Abrindo Minecraft…" if pt else "Opening Minecraft…", stage="launch")
                 started_at = time.time()
                 proc, log_path = mcnx_core.launch_process(final_id, dict(account), options, "gui-launch")
-                self._log("Minecraft %s iniciado%s." % (version, " (Fabric)" if fabric_id else " (Vanilla)"))
+                loader_lbl = " (NeoForge)" if neoforge_id else (" (Fabric)" if fabric_id else " (Vanilla)")
+                self._log("Minecraft %s iniciado%s." % (version, loader_lbl))
                 deadline = time.time() + 1.0
                 rc = None
                 while time.time() < deadline:
@@ -1301,7 +1361,7 @@ class McnxApi:
                 hint, ev = mcnx_ui_kit.diagnose_launch_failure(log_path, MC_DIR, lang=snap["lang"])
                 if ev:
                     self._log("Diagnóstico: %s" % ev)
-                culprit = mcnx_profiles.detect_culprit_mod(log_path) if fabric_id else None
+                culprit = mcnx_profiles.detect_culprit_mod(log_path) if (fabric_id or neoforge_id) else None
                 msg = hint or (("O Minecraft fechou ao iniciar (código %s)." if pt else "Minecraft exited on start (code %s).") % rc)
                 self._emit("play_error", {"message": msg, "culprit_mod": culprit})
                 self._progress("hidden", 0.0, "")
@@ -1394,12 +1454,14 @@ class McnxApi:
         if not mcnx_core._is_safe_version(base):
             return []
         st = mcnx_core.load_state()
+        active_loader = str(mcnx_core.load_settings().get("mod_loader") or "fabric").lower()
+        is_nf = (active_loader == "neoforge")
         manual_set = set((st.get("manual_mods") or {}).get(base, []) or [])
-        is_current = (st.get("current") == base)
+        is_current = (st.get("current") == base) and ((st.get("current_loader") == "neoforge") == is_nf)
         dirs = []
         if is_current and MODS_ROOT.is_dir():
             dirs.append(MODS_ROOT)
-        arch = ARCHIVE_ROOT / base
+        arch = mcnx_neoforge.mods_dir(base) if is_nf else (ARCHIVE_ROOT / base)
         if arch.is_dir() and mcnx_core._is_within(arch, ARCHIVE_ROOT):
             dirs.append(arch)
 
@@ -1699,15 +1761,28 @@ class McnxApi:
                         continue
                     raw = p.read_bytes()
                     meta = mcnx_core._meta_from_bytes(raw)
+                    is_nf_jar = False
                     if not meta:
-                        errors.append("%s não é um mod Fabric válido." % p.name)
+                        try:
+                            import io as _io, zipfile as _zf
+                            with _zf.ZipFile(_io.BytesIO(raw)) as zf:
+                                znames = set(zf.namelist())
+                                if "META-INF/neoforge.mods.toml" in znames or "META-INF/mods.toml" in znames:
+                                    is_nf_jar = True
+                                    meta = {"name": p.stem}
+                        except Exception:
+                            pass
+                    if not meta:
+                        errors.append("%s não é um mod Fabric ou NeoForge válido." % p.name)
                         continue
                     mcnx_core._scan_jar_or_raise(raw, p.name, self._log, "drop " + p.name)
-                    archive.mkdir(parents=True, exist_ok=True)
-                    dst = archive / p.name
+                    target_arch = mcnx_neoforge.mods_dir(base) if is_nf_jar else archive
+                    target_arch.mkdir(parents=True, exist_ok=True)
+                    dst = target_arch / p.name
                     mcnx._atomic_write_bytes(dst, raw)
                     st_m = mcnx_core.load_state()
-                    if st_m.get("current") == base and MODS_ROOT.is_dir():
+                    same_loader = (st_m.get("current_loader") == "neoforge") == is_nf_jar
+                    if st_m.get("current") == base and same_loader and MODS_ROOT.is_dir():
                         mcnx._atomic_write_bytes(MODS_ROOT / p.name, raw)
                     mm = st_m.get("manual_mods") or {}
                     lst = list(mm.get(base) or [])
@@ -1747,13 +1822,15 @@ class McnxApi:
                 return {"ok": True, "hits": []}
         is_bed = False
         ver_base = base
+        active_loader = str(mcnx_core.load_settings().get("mod_loader") or "fabric").lower()
+        mod_cat = "neoforge" if active_loader == "neoforge" else "fabric"
         hits = []
         # 1) Modrinth (suporta mod, shader e resourcepack!)
         if source in ("all", "modrinth") or project_type != "mod":
             try:
                 facets = [["project_type:" + project_type]]
                 if project_type == "mod":
-                    facets.append(["categories:fabric"])
+                    facets.append(["categories:" + mod_cat])
                 if ver_base and mcnx_core._is_safe_version(ver_base):
                     facets.append(["versions:" + ver_base])
                 params = urllib.parse.urlencode({
@@ -1845,32 +1922,41 @@ class McnxApi:
                 self._emit("content_changed", {"base": base})
                 return {"ok": True, "filename": fname}
 
-            # Mod Fabric (Modrinth ou CurseForge)
+            # Mod Fabric ou NeoForge (Modrinth ou CurseForge)
             if not mcnx_core._is_safe_version(base):
                 return {"ok": False, "error": "Selecione uma versão primeiro."}
-            archive = ARCHIVE_ROOT / base
+            active_loader = str(mcnx_core.load_settings().get("mod_loader") or "fabric").lower()
+            is_nf = (active_loader == "neoforge")
+            archive = mcnx_neoforge.mods_dir(base) if is_nf else (ARCHIVE_ROOT / base)
             archive.mkdir(parents=True, exist_ok=True)
             if src == "modrinth":
                 slug = hit.get("slug") or hit.get("id")
-                dest = mcnx_core.download_mod_for_version(slug, base, archive, self._log, allow_pre=allow_pre)
-                if not dest:
-                    return {"ok": False, "error": "Sem build Fabric compatível para %s." % base}
+                if is_nf:
+                    dest = mcnx_neoforge.download_neoforge_mod(slug, base, archive, self._log, allow_pre=allow_pre)
+                    if not dest:
+                        return {"ok": False, "error": "Sem build NeoForge compatível para %s." % base}
+                else:
+                    dest = mcnx_core.download_mod_for_version(slug, base, archive, self._log, allow_pre=allow_pre)
+                    if not dest:
+                        return {"ok": False, "error": "Sem build Fabric compatível para %s." % base}
                 dest = Path(dest)
             else:
                 mod_id = int(hit["id"])
-                finfo = mcnx_cf.pick_file(mod_id, base, allow_pre=allow_pre)
+                cf_loader = "neoforge" if is_nf else "fabric"
+                finfo = mcnx_cf.pick_file(mod_id, base, allow_pre=allow_pre, loader=cf_loader)
                 if not finfo:
-                    return {"ok": False, "error": "Sem build CurseForge para %s." % base}
+                    return {"ok": False, "error": "Sem build CurseForge (%s) para %s." % (cf_loader, base)}
                 pf = mcnx_cf.primary_file(finfo)
                 raw = mcnx.http(pf["url"], as_json=False, timeout=180)
-                mcnx_cf.verify_file(finfo, raw)
+                mcnx_cf.verify_file(finfo, raw, loader=cf_loader)
                 fname = Path(str(pf["filename"])).name
                 mcnx_core._scan_jar_or_raise(raw, fname, self._log, "cf " + fname)
                 dest = archive / fname
                 mcnx._atomic_write_bytes(dest, raw)
 
             st_m = mcnx_core.load_state()
-            if st_m.get("current") == base and MODS_ROOT.is_dir() and dest.is_file():
+            same_loader = (st_m.get("current_loader") == "neoforge") == is_nf
+            if st_m.get("current") == base and same_loader and MODS_ROOT.is_dir() and dest.is_file():
                 shutil.copy2(str(dest), str(MODS_ROOT / dest.name))
             mm = st_m.get("manual_mods") or {}
             lst = list(mm.get(base) or [])
@@ -1973,6 +2059,7 @@ class McnxApi:
         return {
             "front_b64": mcnx_skin.render_skin_front_png_b64(skin, variant=var, width=180, height=260, bg=bg),
             "back_b64": mcnx_skin.render_skin_back_png_b64(skin, variant=var, width=180, height=260, bg=bg),
+            "texture_b64": _skin_texture_b64(skin),
             "variant": var,
             "name": sc.get("name") or "",
             "source": sc.get("source") or "none",
@@ -1980,6 +2067,36 @@ class McnxApi:
             "height": getattr(skin, "height", 64),
             "has_raw": bool(sc.get("raw")),
         }
+
+    def get_capes(self):
+        if self._offline:
+            return {"ok": False, "error": "offline", "capes": []}
+        try:
+            acc = mcnx.current_account(allow_prompt=False)
+            tok = acc.get("access_token") if isinstance(acc, dict) else None
+            if not tok:
+                return {"ok": False, "error": "no_account", "capes": []}
+            mcnx_core._add_secret(tok, acc.get("refresh_token"))
+            capes = mcnx_capes.fetch_account_capes(tok)
+            return {"ok": True, "capes": capes}
+        except Exception as exc:
+            return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:160], "capes": []}
+
+    def set_cape(self, cape_id=""):
+        if self._offline:
+            return {"ok": False, "error": "Saia do modo Offline para alterar capas."}
+        try:
+            acc = mcnx.current_account(allow_prompt=False)
+            tok = acc.get("access_token") if isinstance(acc, dict) else None
+            if not tok:
+                return {"ok": False, "error": "Conecte sua conta Microsoft primeiro."}
+            mcnx_core._add_secret(tok, acc.get("refresh_token"))
+            mcnx_capes.set_active_cape(tok, cape_id=cape_id or None)
+            self._log("Capa %s na conta Microsoft." % ("equipada" if cape_id else "ocultada"))
+            capes = mcnx_capes.fetch_account_capes(tok)
+            return {"ok": True, "capes": capes}
+        except Exception as exc:
+            return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:180]}
 
     def set_skin_variant(self, variant):
         if variant not in ("classic", "slim"):

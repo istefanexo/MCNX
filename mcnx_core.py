@@ -197,12 +197,18 @@ def load_settings():
             if ui_scale not in _UI_SCALES:
                 ui_scale = "auto"
             window_state = _sanitize_window_state(data.get("window_state"))
+            vanilla_flag = data.get("vanilla_mode", False) is True
+            mod_loader = str(data.get("mod_loader") or ("vanilla" if vanilla_flag else "fabric")).lower()
+            if mod_loader not in ("fabric", "neoforge", "vanilla"):
+                mod_loader = "vanilla" if vanilla_flag else "fabric"
+            vanilla_flag = (mod_loader == "vanilla")
             _settings_cache = {
                 "lang": lang if lang in ("pt", "en") else "pt",
                 "memory_gb": mem,
                 "close_on_launch": data.get("close_on_launch", True) is not False,
                 "allow_pre": data.get("allow_pre", False) is True,
-                "vanilla_mode": data.get("vanilla_mode", False) is True,
+                "vanilla_mode": vanilla_flag,
+                "mod_loader": mod_loader,
                 "jvm_profile": jvm_prof,
                 "last_version": last_ver,
                 "fullscreen": data.get("fullscreen", False) is True,
@@ -531,6 +537,15 @@ def build_entries(include_manifest=True, manifest_ids=None):
             consider(iid.rsplit("-", 1)[-1], iid, "Fabric", True, 2)
         elif iid.startswith("iris-fabric-loader-"):
             consider(iid.rsplit("-", 1)[-1], iid, "Fabric+Iris", True, 1)
+        elif iid.startswith("neoforge-"):
+            nf_base = ""
+            try:
+                vjson = mcnx.load_version_json(MC_DIR, iid)
+                nf_base = str(vjson.get("inheritsFrom") or "")
+            except Exception:
+                nf_base = ""
+            if nf_base:
+                consider(nf_base, iid, "NeoForge", True, 2)
         else:
             consider(iid, iid, "vanilla", True, 0)
 
@@ -680,6 +695,23 @@ def prepare_mods(version, log, installed_bases, only_files=None):
     current = state.get("current") or ""
     if current and not _is_safe_version(current):
         current = ""
+    if state.get("current_loader") == "neoforge" and roots:
+        nf_stash = (ARCHIVE_ROOT / current / "_neoforge") if current else None
+        if nf_stash and _is_within(nf_stash, ARCHIVE_ROOT):
+            nf_stash.mkdir(parents=True, exist_ok=True)
+            for _jn, _jp in roots.items():
+                try:
+                    if not (nf_stash / _jn).exists():
+                        _copy(_jp, nf_stash / _jn)
+                except OSError:
+                    pass
+        for _jp in roots.values():
+            try:
+                _jp.unlink()
+            except OSError:
+                pass
+        roots = {}
+        state["current_loader"] = "fabric"
 
     activation = {}
     if only_files:
@@ -714,6 +746,7 @@ def prepare_mods(version, log, installed_bases, only_files=None):
 
     already_active = (
         current == version
+        and state.get("current_loader", "fabric") != "neoforge"
         and state.get("activated") == sorted(activation)
         and state.get("activated_sig") == desired_sig
         and len(desired_sig) == len(activation)
@@ -836,7 +869,7 @@ def prepare_mods(version, log, installed_bases, only_files=None):
     if extras:
         log("Arquivados mas NAO ativados (fora do conjunto verificado): %s" % ", ".join(extras))
     log("Mods %s ativados: %d movidos para mods/ (%d ja estavam na raiz)." % (version, moved, already))
-    state.update({"current": version, "activated": sorted(activation), "activated_sig": desired_sig})
+    state.update({"current": version, "current_loader": "fabric", "activated": sorted(activation), "activated_sig": desired_sig})
     save_state(state)
 
 

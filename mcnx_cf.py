@@ -24,6 +24,7 @@ PROXY_BASE = "https://api.curse.tools/v1"
 GAME_ID = 432
 CLASS_MODS = 6
 LOADER_FABRIC = 4
+LOADER_NEOFORGE = 6
 CDN_HOSTS = ("edge.forgecdn.net", "mediafilez.forgecdn.net", "media.forgecdn.net")
 SOURCE = "curseforge"
 MAX_JAR_BYTES = 200 * 1024 * 1024
@@ -243,30 +244,32 @@ def version_obj(file, mod=None):
     }
 
 
-def files_path(mod_id, game_version):
-    """Path da listagem de arquivos do mod (Fabric, 50 por pagina, pagina 0)."""
+def files_path(mod_id, game_version, loader="fabric"):
+    """Path da listagem de arquivos do mod (Fabric ou NeoForge, 50 por pagina, pagina 0)."""
     mid = int(mod_id)
+    ltype = LOADER_NEOFORGE if str(loader or "").lower() == "neoforge" else LOADER_FABRIC
     qs = urllib.parse.urlencode({
         "gameVersion": game_version,
-        "modLoaderType": LOADER_FABRIC,
+        "modLoaderType": ltype,
         "pageSize": 50,
         "index": 0,
     })
     return "/mods/%d/files?%s" % (mid, qs)
 
 
-def pick_file_from_list(files, game_version, allow_pre=None):
-    """Escolhe o arquivo Fabric da versao exata: release primeiro (beta/alpha so com allow_pre),
+def pick_file_from_list(files, game_version, allow_pre=None, loader="fabric"):
+    """Escolhe o arquivo Fabric/NeoForge da versao exata: release primeiro (beta/alpha so com allow_pre),
     o mais recente (fileDate ISO) dentro do canal escolhido. None se nao houver."""
     if not isinstance(files, list):
         return None
+    loader_tag = "NeoForge" if str(loader or "").lower() == "neoforge" else "Fabric"
     ok = []
     for f in files:
         okf, _why = file_ok(f)
         if not okf:
             continue
         gv = f.get("gameVersions") or []
-        if game_version not in gv or "Fabric" not in gv:
+        if game_version not in gv or loader_tag not in gv:
             continue
         ok.append(f)
     if not ok:
@@ -279,11 +282,11 @@ def pick_file_from_list(files, game_version, allow_pre=None):
     return None
 
 
-def pick_file(mod_id, game_version, allow_pre=None):
+def pick_file(mod_id, game_version, allow_pre=None, loader="fabric"):
     """GET /mods/{id}/files e escolhe o arquivo (ver pick_file_from_list)."""
-    data = api(files_path(mod_id, game_version))
+    data = api(files_path(mod_id, game_version, loader=loader))
     files = data.get("data") if isinstance(data, dict) else data
-    return pick_file_from_list(files, game_version, allow_pre)
+    return pick_file_from_list(files, game_version, allow_pre, loader=loader)
 
 
 def primary_file(vobj):
@@ -294,8 +297,8 @@ def primary_file(vobj):
     return f if isinstance(f, dict) else None
 
 
-def verify_file(file_info, raw_bytes):
-    """Confere file_info_ok, SHA-1 (obrigatorio), MD5 (se presente), tamanho e fabric.mod.json."""
+def verify_file(file_info, raw_bytes, loader="fabric"):
+    """Confere file_info_ok, SHA-1 (obrigatorio), MD5 (se presente), tamanho e metadados do loader."""
     ok, why = file_info_ok(file_info)
     if not ok:
         raise VerificationError(why or "arquivo invalido")
@@ -316,30 +319,46 @@ def verify_file(file_info, raw_bytes):
     if size and len(raw) != int(size):
         raise VerificationError("tamanho diverge do publicado")
     limit = 2 * 1024 * 1024
+    is_nf = str(loader or "").lower() == "neoforge"
     try:
         with zipfile.ZipFile(io.BytesIO(raw)) as zf:
-            if "fabric.mod.json" not in zf.namelist():
-                raise VerificationError("jar sem fabric.mod.json (nao e mod Fabric)")
-            try:
-                info = zf.getinfo("fabric.mod.json")
-                declared = int(info.file_size) if info.file_size is not None else 0
-            except Exception:
-                raise VerificationError("fabric.mod.json invalido")
-            if declared > limit:
-                raise VerificationError("fabric.mod.json grande demais")
-            try:
+            names = set(zf.namelist())
+            if is_nf:
+                toml_name = "META-INF/neoforge.mods.toml" if "META-INF/neoforge.mods.toml" in names else (
+                    "META-INF/mods.toml" if "META-INF/mods.toml" in names else None
+                )
+                if not toml_name:
+                    raise VerificationError("jar sem META-INF/neoforge.mods.toml (nao e mod NeoForge)")
+                info = zf.getinfo(toml_name)
+                if (info.file_size or 0) > limit:
+                    raise VerificationError("mods.toml grande demais")
                 with zf.open(info) as fh:
-                    data = fh.read(limit + 1)
-            except Exception:
-                raise VerificationError("fabric.mod.json invalido")
-            if data is None or len(data) > limit:
-                raise VerificationError("fabric.mod.json grande demais")
-            try:
-                meta = json.loads(data.decode("utf-8"))
-            except (ValueError, UnicodeDecodeError, KeyError, TypeError, OSError):
-                raise VerificationError("fabric.mod.json invalido")
-            if not isinstance(meta, dict) or meta.get("schemaVersion") is None:
-                raise VerificationError("fabric.mod.json invalido")
+                    tdata = fh.read(limit + 1)
+                if not tdata or len(tdata) > limit or b"modId" not in tdata:
+                    raise VerificationError("mods.toml invalido")
+            else:
+                if "fabric.mod.json" not in names:
+                    raise VerificationError("jar sem fabric.mod.json (nao e mod Fabric)")
+                try:
+                    info = zf.getinfo("fabric.mod.json")
+                    declared = int(info.file_size) if info.file_size is not None else 0
+                except Exception:
+                    raise VerificationError("fabric.mod.json invalido")
+                if declared > limit:
+                    raise VerificationError("fabric.mod.json grande demais")
+                try:
+                    with zf.open(info) as fh:
+                        data = fh.read(limit + 1)
+                except Exception:
+                    raise VerificationError("fabric.mod.json invalido")
+                if data is None or len(data) > limit:
+                    raise VerificationError("fabric.mod.json grande demais")
+                try:
+                    meta = json.loads(data.decode("utf-8"))
+                except (ValueError, UnicodeDecodeError, KeyError, TypeError, OSError):
+                    raise VerificationError("fabric.mod.json invalido")
+                if not isinstance(meta, dict) or meta.get("schemaVersion") is None:
+                    raise VerificationError("fabric.mod.json invalido")
     except VerificationError:
         raise
     except Exception:

@@ -313,12 +313,12 @@ def format_playtime(seconds, lang="pt"):
 # --------------------------------------------------------------------------- #
 _SYSTEM_MOD_IDS = {
     "minecraft", "java", "fabricloader", "fabric-loader", "fabric", "fabric-api",
-    "mixinextras", "cloth-config", "modmenu",
+    "mixinextras", "cloth-config", "modmenu", "neoforge", "forge", "fml",
 }
 
 
 def _scan_mod_id_map(mods_dir):
-    """Mapeia mod_id (lowercase) -> filename.jar lendo fabric.mod.json dos jars."""
+    """Mapeia mod_id (lowercase) -> filename.jar lendo fabric.mod.json e neoforge.mods.toml."""
     id_map = {}
     mdir = Path(mods_dir)
     if not mdir.is_dir():
@@ -329,7 +329,8 @@ def _scan_mod_id_map(mods_dir):
         id_map[f.stem.lower()] = f.name
         try:
             with zipfile.ZipFile(f, "r") as zf:
-                if "fabric.mod.json" in zf.namelist():
+                names = set(zf.namelist())
+                if "fabric.mod.json" in names:
                     meta = json.loads(zf.read("fabric.mod.json").decode("utf-8", errors="replace"))
                     mid = str(meta.get("id") or "").strip().lower()
                     if mid:
@@ -337,6 +338,14 @@ def _scan_mod_id_map(mods_dir):
                     nm = str(meta.get("name") or "").strip().lower()
                     if nm and len(nm) >= 3:
                         id_map[nm] = f.name
+                for toml_path in ("META-INF/neoforge.mods.toml", "META-INF/mods.toml"):
+                    if toml_path in names:
+                        txt = zf.read(toml_path).decode("utf-8", errors="replace")
+                        for tm in re.finditer(r'modId\s*=\s*["\']([A-Za-z0-9_-]{2,64})["\']', txt):
+                            mid = tm.group(1).strip().lower()
+                            if mid:
+                                id_map[mid] = f.name
+                        break
         except Exception:
             pass
     return id_map
@@ -372,11 +381,13 @@ def detect_culprit_mod(log_text_or_path, mods_dir=None):
         if cand in jar_names:
             return {"jar": jar_names[cand], "mod_id": Path(jar_names[cand]).stem, "reason": "jar_mentioned"}
 
-    # 2. Padroes classicos do Fabric Loader / Mixin: "from mod <id>", "Mod '<id>'", "of mod <id>", "[<id>]"
+    # 2. Padroes classicos do Fabric Loader, NeoForge/FML e Mixin
     patterns = [
         r"(?:from|in|of)\s+mod\s+['\"`]?([a-z0-9_-]{2,48})['\"`]?",
         r"Mod\s+['\"]([a-z0-9_-]{2,48})['\"]",
         r"mod\s+'([a-z0-9_-]{2,48})'\s+(?:requires|breaks|conflicts|is incompatible)",
+        r"Mod\s+([a-z0-9_-]{2,48})\s+(?:failed|requires|has failed)",
+        r"Failure\s+message:[^\n]*?\(([a-z0-9_-]{2,48})\)",
         r"MixinApplyError[^\n]*?(?:from|in)\s+([a-z0-9_-]{2,48})\.mixins\.json",
         r"([a-z0-9_-]{2,48})\.mixins\.json",
     ]
