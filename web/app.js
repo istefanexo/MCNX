@@ -97,6 +97,28 @@
       news_tag_fix: "Correção",
       load_fail: "Falha ao carregar",
       load_fail_hint: "Feche e abra o MCNX novamente.",
+      ui_window_section: "Interface",
+      ui_scale_label: "Tamanho da interface",
+      ui_scale_hint: "Ajusta o tamanho de textos, ícones e controles (a janela você redimensiona livremente pelos cantos).",
+      ui_scale_auto: "Automático",
+      ui_scale_small: "Pequeno",
+      ui_scale_medium: "Médio",
+      ui_scale_large: "Grande",
+      shortcut_btn: "Criar atalho",
+      shortcut_title: "Criar atalho da versão",
+      shortcut_desktop: "Área de trabalho",
+      shortcut_startmenu: "Menu Iniciar (Todos os aplicativos)",
+      shortcut_pin_hint: "Para fixar na barra de tarefas: clique com o botão direito no atalho criado e escolha \"Fixar na barra de tarefas\" (o Windows não permite fixar automaticamente).",
+      shortcut_create: "Criar atalho",
+      shortcut_creating: "Criando atalho…",
+      shortcut_need_dest: "Escolha pelo menos um destino.",
+      shortcut_done: "Atalho criado!",
+      shortcut_err: "Não foi possível criar o atalho.",
+      home_skin_edit: "Personalizar skin",
+      stat_mods: "Mods",
+      stat_ram: "RAM",
+      stat_java: "Java",
+      app_update_avail: "Nova versão",
     },
     en: {
       subtitle: "Minecraft without launcher", nav_play: "Play", nav_content: "Content",
@@ -191,6 +213,28 @@
       news_tag_fix: "Fixed",
       load_fail: "Failed to load",
       load_fail_hint: "Close and reopen MCNX.",
+      ui_window_section: "Interface",
+      ui_scale_label: "Interface size",
+      ui_scale_hint: "Scales text, icons and controls (drag window edges freely to resize).",
+      ui_scale_auto: "Auto",
+      ui_scale_small: "Small",
+      ui_scale_medium: "Medium",
+      ui_scale_large: "Large",
+      shortcut_btn: "Create shortcut",
+      shortcut_title: "Create version shortcut",
+      shortcut_desktop: "Desktop",
+      shortcut_startmenu: "Start Menu (All apps)",
+      shortcut_pin_hint: "To pin it to the taskbar: right-click the created shortcut and choose \"Pin to taskbar\" (Windows does not allow pinning automatically).",
+      shortcut_create: "Create shortcut",
+      shortcut_creating: "Creating shortcut…",
+      shortcut_need_dest: "Choose at least one destination.",
+      shortcut_done: "Shortcut created!",
+      shortcut_err: "Could not create the shortcut.",
+      home_skin_edit: "Customize skin",
+      stat_mods: "Mods",
+      stat_ram: "RAM",
+      stat_java: "Java",
+      app_update_avail: "New version",
     },
   };
 
@@ -205,7 +249,7 @@
       lang: "pt", memory_gb: 4, close_on_launch: true, allow_pre: false,
       vanilla_mode: false, jvm_profile: "auto", fullscreen: false, resolution: "default",
       theme_mode: "dark", theme_preset: "default", custom_themes: [], reduced_motion: false,
-      low_end_mode: false,
+      low_end_mode: false, ui_scale: "auto",
     },
     ctMode: "dark",
     maxRam: 16,
@@ -295,6 +339,18 @@
   const NEWS = [
     {
       date: "20/12/2026",
+      version: { pt: "v1.0.2", en: "v1.0.2" },
+      title: { pt: "Janela livre, Home renovada e aviso de atualizações", en: "Free window sizing, refreshed Home & update alerts" },
+      items: [
+        { type: "new", pt: "Redimensionamento nativo pelos cantos/bordas e arraste livre da janela para qualquer tela (com memória automática de posição e tamanho).", en: "Native corner/edge window resizing and smooth dragging to any monitor (remembers position and size automatically)." },
+        { type: "new", pt: "Home em 2 colunas com prévia da sua skin, resumo rápido (Mods, RAM, Java), ícones maiores e ícones reais dos mundos no Quick Play.", en: "2-column Home with your player skin preview, quick status (Mods, RAM, Java), larger icons and real world icons in Quick Play." },
+        { type: "new", pt: "Aviso discreto automático quando sair uma versão nova do MCNX no GitHub Releases.", en: "Discreet automatic alert whenever a new MCNX release is published on GitHub." },
+        { type: "imp", pt: "Tela de carregamento limpa e centralizada no atalho direto, com trava anti-duplo-clique, cancelamento real e botão para abrir o MCNX em caso de erro.", en: "Clean centered loading screen on direct shortcuts with double-click protection, real cancellation and an Open MCNX button on errors." },
+        { type: "imp", pt: "Versões antigas em Novidades agora vêm recolhidas com seta para manter a lista limpa.", en: "Past releases in What's New now start collapsed with a toggle arrow to keep the list tidy." },
+      ],
+    },
+    {
+      date: "20/12/2026",
       version: { pt: "v1.0.1", en: "v1.0.1" },
       title: { pt: "Bedrock, Novidades na barra e mais leveza", en: "Bedrock, sidebar news and a lighter app" },
       items: [
@@ -306,6 +362,11 @@
         { type: "fix", pt: "Correções no seletor de versões, login, exclusão de versão e troca rápida de tela durante o carregamento.", en: "Fixes in the version picker, sign-in, version deletion and quick view switching while loading." },
         { type: "imp", pt: "Código limpo e mais leve: menos arquivos inúteis e verificação automática no PC real.", en: "Cleaner, lighter code: fewer unused files and automated real-PC verification." },
         { type: "new", pt: "Instalador com visual próprio do MCNX (arte, boas-vindas e opção de abrir o GitHub).", en: "Installer with MCNX's own look (artwork, welcome text and a GitHub link)." },
+        { type: "fix", pt: "Maximizar agora respeita a barra de tarefas e o MCNX lembra o tamanho e a posição em que você deixar a janela.", en: "Maximizing now respects the taskbar and MCNX remembers the window size and position you leave." },
+        { type: "new", pt: "Tamanho da interface nas Configurações: Automático, Pequeno, Médio ou Grande.", en: "Interface size in Settings: Auto, Small, Medium or Large." },
+        { type: "new", pt: "Atalho direto por versão (Área de trabalho/Menu Iniciar) com ícone próprio: o MCNX roda em segundo plano para conferir/consertar os mods e abre o Minecraft direto.", en: "Direct per-version shortcut (Desktop/Start Menu) with its own icon: MCNX runs in the background to check/repair mods and opens Minecraft directly." },
+        { type: "new", pt: "Tela de carregamento limpa no atalho direto: mostra o progresso real (mods, conflitos, abertura) no centro da tela e fecha assim que o Minecraft inicia.", en: "Clean loading screen on the direct shortcut: shows real progress (mods, conflicts, launch) centered on screen and closes as soon as Minecraft starts." },
+        { type: "imp", pt: "Atalho direto mais rápido: os mods só são revalidados na primeira vez, quando algo muda (mod novo/removido/alterado) ou após 6h; depois o jogo abre direto.", en: "Faster direct shortcut: mods are only re-checked on first launch, when something changes (mod added/removed/changed) or after 6h; after that the game opens straight away." },
       ],
     },
     {
@@ -325,22 +386,39 @@
     if (!list) return;
     const lang = S.settings.lang === "en" ? "en" : "pt";
     list.textContent = "";
-    NEWS.forEach((n) => {
+    NEWS.forEach((n, idx) => {
       const item = document.createElement("div");
-      item.className = "news-item";
+      const collapsed = idx > 0;
+      item.className = "news-item" + (collapsed ? " collapsed" : "");
+
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "news-toggle";
+      toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+
       const head = document.createElement("div");
       head.className = "news-head";
       const date = document.createElement("span");
       date.className = "news-date";
       date.textContent = n.date;
+      const right = document.createElement("div");
+      right.className = "news-head-right";
       const ver = document.createElement("span");
       ver.className = "news-ver";
       ver.textContent = n.version[lang];
-      head.append(date, ver);
+      const chev = document.createElement("span");
+      chev.className = "news-chev";
+      chev.innerHTML = `<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="5 8 10 13 15 8"/></svg>`;
+      right.append(ver, chev);
+      head.append(date, right);
+
       const title = document.createElement("div");
       title.className = "news-title";
       title.textContent = n.title[lang];
-      item.append(head, title);
+      toggle.append(head, title);
+
+      const body = document.createElement("div");
+      body.className = "news-body";
       n.items.forEach((it) => {
         const entry = document.createElement("div");
         entry.className = "news-entry";
@@ -348,8 +426,15 @@
         tag.className = "news-tag " + it.type;
         tag.textContent = tr("news_tag_" + it.type);
         entry.append(tag, document.createTextNode(" " + it[lang]));
-        item.appendChild(entry);
+        body.appendChild(entry);
       });
+
+      toggle.onclick = () => {
+        const isCollapsed = item.classList.toggle("collapsed");
+        toggle.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+      };
+
+      item.append(toggle, body);
       list.appendChild(item);
     });
     updateNewsBadge();
@@ -488,6 +573,30 @@
     $("btn-play").disabled = S.busy || !e;
     $("btn-play-label").textContent = S.busy ? tr("working") : (vm ? tr("play_vanilla") : tr("play"));
     $("btn-delete-ver").disabled = S.busy || !e || !e.installed;
+    const btnSc = $("btn-create-shortcut");
+    if (btnSc) btnSc.disabled = S.busy || !e;
+    const stMods = $("home-stat-mods");
+    if (stMods) stMods.textContent = vm ? "Vanilla" : String((e && e.mod_count) || 0);
+    const stRam = $("home-stat-ram");
+    if (stRam) stRam.textContent = `${(S.settings && S.settings.memory_gb) || 4} GB`;
+    const stJava = $("home-stat-java");
+    if (stJava) {
+      let jv = "21";
+      const bv = String((e && e.base) || "");
+      const m = /^(\d+)\.(\d+)/.exec(bv);
+      if (m) {
+        const maj = parseInt(m[1], 10), min = parseInt(m[2], 10);
+        if (maj === 1 && min <= 16) jv = min <= 12 ? "8" : "17";
+        else if (maj === 1 && min <= 20) jv = "17";
+        else jv = "21";
+      }
+      stJava.textContent = jv;
+    }
+    const skinName = $("home-skin-name");
+    if (skinName) {
+      const nm = (S.account && S.account.name) || (S.settings.lang === "pt" ? "Jogador" : "Player");
+      skinName.textContent = nm;
+    }
   }
 
   function bedrockEntry() {
@@ -566,8 +675,8 @@
     const grid = $("qp-grid");
     grid.innerHTML = "";
     const list = [];
-    (S.quickServers || []).slice(0, 2).forEach((sv) => list.push({ kind: "server", title: sv.name, sub: sv.ip, target: sv.ip }));
-    (S.quickWorlds || []).slice(0, 4 - list.length).forEach((wd) => list.push({ kind: "world", title: wd.name, sub: `${wd.size} · ${wd.date}`, target: wd.folder }));
+    (S.quickServers || []).slice(0, 2).forEach((sv) => list.push({ kind: "server", title: sv.name, sub: sv.ip, target: sv.ip, icon_b64: "" }));
+    (S.quickWorlds || []).slice(0, 4 - list.length).forEach((wd) => list.push({ kind: "world", title: wd.name, sub: `${wd.size} · ${wd.date}`, target: wd.folder, icon_b64: wd.icon_b64 || "" }));
     if (!list.length) {
       const msg = S._extraPending ? tr("working") : tr("empty_qp");
       grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1; padding:18px">${msg}</div>`;
@@ -577,12 +686,19 @@
       const card = document.createElement("div");
       card.className = "qp-item";
       const left = document.createElement("div");
-      left.style.cssText = "display:flex;align-items:center;gap:10px;min-width:0;flex:1";
+      left.style.cssText = "display:flex;align-items:center;gap:12px;min-width:0;flex:1";
       const ico = document.createElement("div");
       ico.className = "qp-icon " + (it.kind === "world" ? "world" : "server");
-      ico.innerHTML = it.kind === "world"
-        ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>`
-        : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`;
+      if (it.icon_b64) {
+        const img = document.createElement("img");
+        img.src = "data:image/png;base64," + it.icon_b64;
+        img.alt = "";
+        ico.appendChild(img);
+      } else {
+        ico.innerHTML = it.kind === "world"
+          ? `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>`
+          : `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`;
+      }
       const info = document.createElement("div");
       info.className = "qp-info";
       const nm = document.createElement("div");
@@ -1193,7 +1309,32 @@
       swLite.classList.toggle("on", Boolean(st.low_end_mode));
       swLite.setAttribute("aria-checked", String(Boolean(st.low_end_mode)));
     }
+    document.querySelectorAll("#set-ui-scale-seg button").forEach((b) => {
+      b.classList.toggle("active", b.dataset.scale === (st.ui_scale || "auto"));
+    });
     renderThemeCards();
+  }
+
+  function uiScaleFactor(mode) {
+    if (mode === "small") return 0.86;
+    if (mode === "large") return 1.16;
+    if (mode === "medium") return 1.0;
+    const w = window.outerWidth || (window.screen && window.screen.availWidth) || 1280;
+    if (w <= 800) return 0.90;
+    if (w >= 1420) return 1.08;
+    return 1.0;
+  }
+
+  let uiScaleApplied = null;
+  async function applyUiScale(force = false) {
+    const mode = (S.settings && S.settings.ui_scale) || "auto";
+    document.documentElement.setAttribute("data-ui-scale", mode);
+    const f = uiScaleFactor(mode);
+    if (api() && api().set_ui_scale) {
+      if (!force && uiScaleApplied === f) return;
+      uiScaleApplied = f;
+      try { await api().set_ui_scale(f); } catch (e) {}
+    }
   }
 
   async function saveSetting(key, val) {
@@ -1203,6 +1344,7 @@
       if (key === "theme_mode" || key === "theme_preset" || key === "reduced_motion" || key === "low_end_mode") {
         applyTheme();
       }
+      if (key === "ui_scale") applyUiScale(true);
       if (key === "lang") applyI18n();
       else { renderSettingsUI(); renderPlayHero(); }
     }
@@ -1395,6 +1537,48 @@
       openModal("modal-news", "btn-close-news");
       markNewsSeen();
     };
+    const closeShortcut = () => closeModal("modal-shortcut");
+    $("btn-close-shortcut").onclick = closeShortcut;
+    $("btn-shortcut-cancel").onclick = closeShortcut;
+    bindBackdropClose($("modal-shortcut"), closeShortcut);
+    $("btn-create-shortcut").onclick = () => {
+      const e = selectedEntry();
+      if (!e || S.busy) return;
+      const mode = S.settings.vanilla_mode ? "vanilla" : "fabric";
+      const modeLbl = tr(S.settings.vanilla_mode ? "mode_vanilla" : "mode_fabric");
+      const pt = S.settings.lang === "pt";
+      $("shortcut-desc").textContent = pt
+        ? `Abrir o Minecraft ${e.base} direto (${modeLbl}), sem abrir o MCNX. O MCNX confere e conserta os mods dessa versão em segundo plano, com uma telinha de carregamento e o minigame Alimente o Cubo.`
+        : `Open Minecraft ${e.base} directly (${modeLbl}), without opening MCNX. MCNX checks and repairs this version's mods in the background, with a loading companion and the Feed the Cube minigame.`;
+      $("sc-desktop").checked = true;
+      $("sc-startmenu").checked = false;
+      openModal("modal-shortcut", "btn-shortcut-create");
+    };
+    $("btn-shortcut-create").onclick = async () => {
+      const e = selectedEntry();
+      if (!e || S.busy) return;
+      const dests = [];
+      if ($("sc-desktop").checked) dests.push("desktop");
+      if ($("sc-startmenu").checked) dests.push("startmenu");
+      if (!dests.length) { showToast(tr("shortcut_need_dest"), "err"); return; }
+      const btn = $("btn-shortcut-create");
+      btn.disabled = true;
+      btn.textContent = tr("shortcut_creating");
+      try {
+        const r = await api().create_shortcut(e.base, S.settings.vanilla_mode ? "vanilla" : "fabric", dests);
+        if (r && r.ok) {
+          closeShortcut();
+          showToast(tr("shortcut_done") + " " + (r.name || ""), "ok");
+        } else {
+          showToast((r && r.error) || tr("shortcut_err"), "err");
+        }
+      } catch (err) {
+        showToast(tr("shortcut_err"), "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = tr("shortcut_create");
+      }
+    };
     let verRenderQueued = false;
     $("ver-search").oninput = () => {
       if (verRenderQueued) return;
@@ -1523,6 +1707,32 @@
     $("sw-reduced-motion").onclick = () => saveSetting("reduced_motion", !S.settings.reduced_motion);
     const swLite = $("sw-lite");
     if (swLite) swLite.onclick = () => saveSetting("low_end_mode", !S.settings.low_end_mode);
+    document.querySelectorAll(".win-resize[data-resize]").forEach((el) => {
+      el.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        if (api() && api().start_resize) api().start_resize(el.dataset.resize);
+      });
+    });
+    document.querySelectorAll(".pywebview-drag-region, .sidebar").forEach((el) => {
+      el.addEventListener("mousedown", (e) => {
+        if (e.button !== 0 || e.detail >= 2) return;
+        if (e.target.closest("button, a, input, select, textarea, .nav-item, .news-trigger, .account-card, .win-resize")) return;
+        e.preventDefault();
+        if (api() && api().start_move) api().start_move();
+      });
+    });
+    const btnHomeSkin = $("btn-home-skin");
+    if (btnHomeSkin) btnHomeSkin.onclick = () => switchView("skin");
+    let resizeScaleTimer = null;
+    window.addEventListener("resize", () => {
+      if (((S.settings && S.settings.ui_scale) || "auto") !== "auto") return;
+      clearTimeout(resizeScaleTimer);
+      resizeScaleTimer = setTimeout(() => applyUiScale(false), 180);
+    });
+    document.querySelectorAll("#set-ui-scale-seg button").forEach((b) => {
+      b.onclick = () => saveSetting("ui_scale", b.dataset.scale);
+    });
     $("btn-open-shots").onclick = () => api().open_folder("screenshots");
 
     // Aparência & Temas
@@ -1637,6 +1847,7 @@
         else if (openBd.id === "modal-confirm") closeConfirm();
         else if (openBd.id === "modal-login") closeLogin();
         else if (openBd.id === "modal-news") closeNews();
+        else if (openBd.id === "modal-shortcut") closeShortcut();
         return;
       }
       if (openBd) return;
@@ -1668,6 +1879,10 @@
           const av = $("sidebar-avatar");
           if (av) av.src = "data:image/png;base64," + extra.avatar_b64;
         }
+        if (extra.skin_front_b64) {
+          const hs = $("home-skin-img");
+          if (hs) hs.src = "data:image/png;base64," + extra.skin_front_b64;
+        }
       }
       if (qpSeq === (S._qpSeq || 0)) {
         if (Array.isArray(extra.quick_worlds)) S.quickWorlds = extra.quick_worlds;
@@ -1677,6 +1892,7 @@
     } finally {
       S._extraPending = false;
       renderAccountUI();
+      renderPlayHero();
       renderQuickPlayHome();
     }
   }
@@ -1726,9 +1942,27 @@
     applyTheme();
     applyI18n();
     renderQuickPlayHome();
+    applyUiScale(true);
     document.body.classList.remove("app-loading");
     if (api() && api().get_bootstrap_extra) refreshBootstrapExtra();
+    if (api() && api().check_app_update) checkAppUpdate();
     if (!S.bedrock) refreshBedrock(false);  // Store-only: PowerShell roda fora do bootstrap
+  }
+
+  async function checkAppUpdate() {
+    try {
+      const r = await api().check_app_update();
+      const btn = $("btn-app-update");
+      const lbl = $("app-update-label");
+      if (!btn || !lbl) return;
+      if (r && r.ok && r.has_update && r.latest && r.url) {
+        lbl.textContent = `${tr("app_update_avail")} v${r.latest}`;
+        btn.onclick = () => api().open_url(r.url);
+        btn.style.display = "";
+      } else {
+        btn.style.display = "none";
+      }
+    } catch (e) {}
   }
 
   if (window.pywebview && window.pywebview.api) init();

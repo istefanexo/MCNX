@@ -214,6 +214,25 @@ def render_mcnx_icon(size=1024):
     return canvas
 
 
+def render_shortcut_icon(size=1024):
+    """Icone proprio dos atalhos diretos: cubo MCNX + selo verde de play (abre direto)."""
+    base = render_mcnx_icon(size).convert("RGBA")
+    badge = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(badge)
+    S = float(size)
+    cx = cy = S * 0.735
+    r = S * 0.205
+    # aro escuro para separar do cubo + circulo verde vibrante
+    d.ellipse((cx - r - S * 0.030, cy - r - S * 0.030, cx + r + S * 0.030, cy + r + S * 0.030),
+              fill=(13, 15, 20, 255))
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(34, 197, 94, 255))
+    # triangulo de play branco
+    tr = S * 0.100
+    d.polygon([(cx - tr * 0.62, cy - tr), (cx - tr * 0.62, cy + tr), (cx + tr * 0.98, cy)],
+              fill=(255, 255, 255, 255))
+    return Image.alpha_composite(base, badge)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Gera os icones proprios do MCNX (.ico e .png).")
     parser.add_argument("--out", default=None, help="Caminho de saida do .ico principal")
@@ -234,6 +253,15 @@ def main():
     hdr_path = here / "mcnx_header.png"
     img_1024.resize((28, 28), Image.LANCZOS).save(hdr_path, format="PNG")
     print("gerado:", hdr_path, hdr_path.stat().st_size, "bytes")
+
+    # Icone dos atalhos diretos de versao (cubo + selo de play)
+    if args.out is None:
+        sc_1024 = render_shortcut_icon(1024)
+        sc_256 = sc_1024.resize((256, 256), Image.LANCZOS)
+        sc_ico = here / "mcnx_shortcut.ico"
+        sc_256.save(sc_ico, format="ICO", sizes=sizes)
+        sc_256.save(sc_ico.with_suffix(".png"), format="PNG")
+        print("gerado:", sc_ico, sc_ico.stat().st_size, "bytes")
 
 
 if __name__ == "__main__":

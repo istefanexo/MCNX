@@ -132,6 +132,27 @@ def _sanitize_custom_themes(raw):
     return out
 
 
+_UI_SCALES = ("auto", "small", "medium", "large")
+
+
+def _sanitize_window_state(raw):
+    """Valida a geometria salva da janela: {x,y,w,h,maximized} ou None."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        x = int(raw.get("x"))
+        y = int(raw.get("y"))
+        w = int(raw.get("w"))
+        h = int(raw.get("h"))
+    except Exception:
+        return None
+    if not (400 <= w <= 12000 and 300 <= h <= 12000):
+        return None
+    if abs(x) > 30000 or abs(y) > 30000:
+        return None
+    return {"x": x, "y": y, "w": w, "h": h, "maximized": raw.get("maximized") is True}
+
+
 def load_settings():
     global _settings_cache
     with _settings_lock:
@@ -172,6 +193,10 @@ def load_settings():
             theme_preset = str(data.get("theme_preset") or "default").lower()
             if theme_preset not in _BUILTIN_THEMES and theme_preset not in custom_ids:
                 theme_preset = "default"
+            ui_scale = str(data.get("ui_scale") or "auto").lower()
+            if ui_scale not in _UI_SCALES:
+                ui_scale = "auto"
+            window_state = _sanitize_window_state(data.get("window_state"))
             _settings_cache = {
                 "lang": lang if lang in ("pt", "en") else "pt",
                 "memory_gb": mem,
@@ -187,6 +212,8 @@ def load_settings():
                 "custom_themes": custom_themes,
                 "reduced_motion": data.get("reduced_motion", False) is True,
                 "low_end_mode": low_end_mode,
+                "ui_scale": ui_scale,
+                "window_state": window_state,
             }
         return _settings_cache
 
@@ -876,6 +903,71 @@ def mods_set_slugs(log):
     return slugs
 
 
+MODS_VERIFY_STAMP_FILE = HOME / "mods-verify-stamp.json"
+MODS_VERIFY_TTL = 6 * 3600
+
+
+def _jar_sig_map(jars):
+    out = {}
+    for name, p in sorted(jars.items()):
+        try:
+            st = Path(p).stat()
+            out[name] = [int(st.st_size), int(st.st_mtime_ns)]
+        except OSError:
+            pass
+    return out
+
+
+def _mods_stamp_context(version, slugs, allow_pre, fabric_id):
+    state = load_state()
+    return {
+        "version": version,
+        "fabric_id": fabric_id or "",
+        "slugs": list(slugs or []),
+        "allow_pre": bool(allow_pre),
+        "current": state.get("current") or "",
+        "activated": sorted(state.get("activated") or []),
+        "manual": sorted((state.get("manual_mods") or {}).get(version, []) or []),
+        "root": _jar_sig_map(root_jars()),
+        "archive": _jar_sig_map(archive_jars(version)),
+    }
+
+
+def mods_verify_stamp_valid(version, slugs, allow_pre, fabric_id):
+    """True se os mods ativos desta versao foram conferidos ha pouco e nada mudou localmente.
+
+    shortcut: confia em tamanho+mtime_ns dos jars inalterados por ate 6h (sem re-SHA-512/scan);
+    upgrade se o modelo de seguranca exigir re-hash a cada abertura.
+    """
+    try:
+        if not MODS_VERIFY_STAMP_FILE.is_file():
+            return False
+        data = json.loads(MODS_VERIFY_STAMP_FILE.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return False
+        ts = float(data.get("ts") or 0)
+        now = time.time()
+        if ts <= 0 or (now - ts) > MODS_VERIFY_TTL or ts > now + 300:
+            return False
+        ctx = _mods_stamp_context(version, slugs, allow_pre, fabric_id)
+        if not ctx["root"]:
+            return False
+        return data.get("ctx") == ctx
+    except Exception:
+        return False
+
+
+def save_mods_verify_stamp(version, slugs, allow_pre, fabric_id):
+    try:
+        ctx = _mods_stamp_context(version, slugs, allow_pre, fabric_id)
+        if not ctx["root"]:
+            return False
+        _atomic_write_text(MODS_VERIFY_STAMP_FILE, json.dumps({"ts": time.time(), "ctx": ctx}))
+        return True
+    except Exception:
+        return False
+
+
 def _sha512_cached(path):
     """SHA-512 sempre recalculado do arquivo (nao confia em digest persistido)."""
     h = hashlib.sha512()
@@ -1112,7 +1204,7 @@ def _list_modrinth_versions(slug, game_version, allow_pre=None):
     return ordered
 
 
-def _fetch_trial(slug, version_obj, log, project=None):
+def _fetch_trial(slug, version_obj, log, project=None, local_dirs=None):
     if not _slug_ok(slug):
         raise ValueError("slug invalido: %r" % (slug,))
     if project is None:
@@ -1124,7 +1216,21 @@ def _fetch_trial(slug, version_obj, log, project=None):
     if not ok:
         raise RuntimeError("arquivo remoto recusado (%s)" % why)
     filename = file_info["filename"]
-    raw = mcnx.http(file_info["url"], headers=mcnx_mods.UA, as_json=False, timeout=300)
+    raw = None
+    expected = (file_info.get("hashes") or {}).get("sha512")
+    if expected and _is_safe_jar_name(filename):
+        for d in local_dirs or ():
+            try:
+                cand = Path(d) / filename
+                if (cand.is_file() and not cand.is_symlink() and not _is_symlink_or_reparse(cand)
+                        and _sha512_cached(cand) == expected):
+                    raw = cand.read_bytes()
+                    log("  %s: %s reaproveitado do cache local (%s)" % (slug, filename, Path(d).name))
+                    break
+            except Exception:
+                continue
+    if raw is None:
+        raw = mcnx.http(file_info["url"], headers=mcnx_mods.UA, as_json=False, timeout=300)
     digest = mcnx_mods.verify_file(file_info, raw)
     try:
         _scan_jar_or_raise(raw, filename, log, "trial %s %s" % (slug, version_obj.get("version_number") or "?"))
@@ -1302,6 +1408,102 @@ def _conflicts_involving(conflicts, mod_ids):
     return [c for c in conflicts if c["a_id"] in ids or c["b_id"] in ids]
 
 
+def repair_root_mod_conflicts(version, log):
+    """Move para Mods Ver/<version>/_conflitos/ os jars da raiz que ainda conflitam (nunca apaga).
+
+    Usado quando a resolucao automatica pelo Modrinth nao consegue deixar o conjunto
+    compativel: o launcher (inclusive o modo segundo plano do atalho) conserta a versao
+    antes de abrir o jogo, preservando os jars movidos em backup.
+    """
+    if not _is_safe_version(version):
+        return False
+    target = _java_major_for_version(version)
+    backup_dir = ARCHIVE_ROOT / version / "_conflitos"
+    moved_any = False
+    try:
+        if ARCHIVE_ROOT.exists() and _is_symlink_or_reparse(ARCHIVE_ROOT):
+            return False
+    except Exception:
+        return False
+    for _ in range(12):
+        roots = root_jars()
+        try:
+            conflicts = _find_conflicts(list(roots.values()), target)
+        except Exception as exc:
+            log("Aviso: nao foi possivel checar conflitos para reparo (%s)" % exc)
+            break
+        if not conflicts:
+            break
+        c = conflicts[0]
+        # Remove o jar que quebra menos mods (menos dependentes na raiz): preserva o resto.
+        cost = {}
+        try:
+            entries = _candidate_entries(list(roots.values()))
+            ids_by_file = {}
+            for mid, ent in entries.items():
+                ids_by_file.setdefault(Path(ent["file"]).name, set()).add(mid)
+            dependents = {}
+            seen_pairs = set()
+            for mid, ent in entries.items():
+                fname = Path(ent["file"]).name
+                if (fname, mid) in seen_pairs:
+                    continue
+                seen_pairs.add((fname, mid))
+                for dep in ent["depends"]:
+                    did = (dep.get("id") or "").lower()
+                    if did:
+                        dependents.setdefault(did, set()).add(fname)
+            for name in roots:
+                users = set()
+                for mid in ids_by_file.get(name, ()):
+                    users |= dependents.get(mid, set())
+                users.discard(name)
+                cost[name] = len(users)
+        except Exception:
+            cost = {}
+        candidates = []
+        for f in (c.get("a_file"), c.get("b_file")):
+            if not f:
+                continue
+            p = Path(f)
+            try:
+                if p.parent.resolve() == MODS_ROOT.resolve() and p.name in roots:
+                    candidates.append(p)
+            except Exception:
+                continue
+        chosen = min(candidates, key=lambda p: cost.get(p.name, 0)) if candidates else None
+        if chosen is None:
+            break
+        try:
+            if not _is_within(backup_dir, ARCHIVE_ROOT):
+                break
+            backup_dir.mkdir(parents=True, exist_ok=True)
+            if _is_symlink_or_reparse(backup_dir):
+                break
+            dst = backup_dir / chosen.name
+            if dst.exists():
+                dst = backup_dir / ("%s.%d" % (chosen.name, int(time.time())))
+            if not _is_within(dst, backup_dir):
+                break
+            shutil.move(str(chosen), str(dst))
+            moved_any = True
+            log("Mod em conflito movido para backup (%s): %s" % (_describe_conflict(c, target), chosen.name))
+        except Exception as exc:
+            log("Falha ao mover mod em conflito %s: %s" % (chosen.name, exc))
+            break
+    if moved_any:
+        try:
+            st = load_state()
+            if st.get("current") == version:
+                remaining = set(root_jars().keys())
+                st["activated"] = [n for n in (st.get("activated") or []) if n in remaining]
+                st["activated_sig"] = {n: v for n, v in (st.get("activated_sig") or {}).items() if n in remaining}
+                save_state(st)
+        except Exception:
+            pass
+    return moved_any
+
+
 def resolve_conflicts(paths_by_slug, desired_slugs, game_version, archive_dir, log, allow_pre=None):
     """Tenta deixar o conjunto compativel trocando/baixando builds verificadas no Modrinth."""
     if mcnx_mods is None:
@@ -1344,7 +1546,8 @@ def resolve_conflicts(paths_by_slug, desired_slugs, game_version, archive_dir, l
             tried.add((slug, vid))
             trials += 1
             try:
-                tmp, meta, _digest = _fetch_trial(slug, vobj, log, project=project)
+                tmp, meta, _digest = _fetch_trial(slug, vobj, log, project=project,
+                                                  local_dirs=(archive_dir, MODS_ROOT))
             except Exception as exc:
                 log("  tentativa %s %s: falhou (%s)" % (slug, vobj.get("version_number"), exc))
                 continue

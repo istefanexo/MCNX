@@ -5,11 +5,13 @@
 > alterado). Rodada inicial 19:26–19:28 (SHA-256 `aa3d2a3f2cd532d090934267064e13622cf8bb43dd16bfb78c67daec6d9d3cfc`);
 > revalidação 19:46 após Novidades/Modo leve/carregamento (27/27 checks); revalidação 19:57–19:58
 > após limpeza/modernização (28/28 checks); revalidação 21:24–21:25 após mover **Novidades** para
-> botão com selo “!” na barra lateral + catálogo em modal (32/32 checks); **validação final da v1.0.1
-> em 21:31–21:32** (SHA-256 `89b75922286d622304969c4d7105fea4b538a4ff1bb8ac69c70a63c437bd8040`,
-> 11.275.162 bytes, 20/12/2026 21:31, ProductVersion 1.0.1 / FileVersion 1.0.1.0): **32/32 checks OK** —
-> janelas reais do teste (Bedrock e Java) sempre movidas para o **monitor secundário** (1366×768 em
-> `-1366,383`), **nunca usadas na tela principal Full HD** (`0,0,1920×1080`).
+> botão com selo “!” na barra lateral + catálogo em modal (32/32 checks); validação v1.0.1 em
+> 21:31–21:32 (32/32 checks); correções de janela/interface em 21:50 (40/40 checks); **atalho direto
+> por versão + ícone próprio + CLI `--launch` em 21:56** (SHA-256
+> `e22cf315a2fff7722de32e830c1d38b9f99e11247c5e2357056cbe2d35e96ced`, 11.357.584 bytes, 20/12/2026
+> 21:55, ProductVersion 1.0.1 / FileVersion 1.0.1.0): **46/46 checks OK** — janelas reais do teste
+> (Bedrock e Java) sempre movidas para o **monitor secundário** (1366×768 em `-1366,383`), **nunca
+> usadas na tela principal Full HD** (`0,0,1920×1080`).
 >
 > Evidências: `verificacao/evidencias/` (screenshots, `real_verify_report.json`).
 > Script reproduzível: `python verificacao\run_hidden_desktop.py verificacao\real_verify.py`
@@ -210,6 +212,106 @@ A edição roda **somente Vanilla**; mods/addons do Bedrock não são gerenciado
   `C:\Users\mathe\MCNX-backup-pre-cleanup-20261220.zip` / git.
 - **Status:** `aprovado`
 
+## 7. Janela (maximizar sem cobrir a barra de tarefas), Ajustar à tela e Tamanho da interface
+
+- **Objetivo:** confirmar que **maximizar respeita a barra de tarefas**, restaurar volta ao tamanho
+  anterior, o botão **Ajustar à tela** encaixa a janela na área útil, o tamanho/posição é salvo nas
+  configurações e o **Tamanho da interface** (Automático/Pequeno/Médio/Grande) aplica zoom no WebView2.
+- **Evidência (revalidação 20/12/2026 21:50, WebView2 real + E2E):**
+  - Área útil do monitor primário medida: **`0,0,1920×1040`** (barra de tarefas de 40 px fora).
+  - Janela antes `(530,240,844×521)` → clicar **maximizar** → **`(0,0,1920×1040)`** (área útil, **não**
+    1920×1080); `window_state.maximized=true` salvo; clicar de novo restaura `(530,240,844×521)`.
+  - Clicar **Ajustar à tela** → `(115,62,1690×915)` = 88% da área útil, centralizada; salvo em
+    `gui-settings.json` (`window_state`).
+  - **Tamanho da interface:** `Grande` → zoom 1.16 (`innerWidth` 1690→1457) e persiste `ui_scale=large`;
+    `Pequeno` → zoom 0.86 (`innerWidth` 1965); `Automático` restaura 1690. Fallback por DPI/tela no
+    modo automático. `set_ui_scale` aplica `WebView2.ZoomFactor` na UI thread.
+  - **Persistência:** `MCNX` salva `window_state` (x,y,w,h,maximized) ao maximizar/restaurar/ajustar e
+    ao fechar; na próxima abertura `initial_window_rect`/`apply_window_geometry` restauram o tamanho
+    dentro da área útil (ou maximizado respeitando a taskbar).
+- **Risco / reversão:** baixo — mudanças de janela/zoom; reversão via backup/git.
+- **Status:** `aprovado`
+
+## 8. Atalho direto por versão (ícone próprio) e abertura sem o launcher
+
+- **Objetivo:** criar atalho `.lnk` de uma versão Java escolhida (Área de Trabalho e/ou Menu Iniciar)
+  com **ícone próprio** que abre o Minecraft **direto**, sem abrir a janela do MCNX, além de explicar
+  como fixar na barra de tarefas (o Windows não permite fixar automaticamente).
+- **Evidência (revalidação 20/12/2026 21:56, WebView2 real + `MCNX.exe --launch`):**
+  - Modal **Criar atalho da versão**: descrição “Abrir o Minecraft 26.3 direto (Fabric + Mods), sem
+    abrir o MCNX.”, **Área de trabalho** marcada por padrão, **Menu Iniciar** opcional, dica de
+    “Fixar na barra de tarefas” (`verificacao/evidencias/09_atalho_modal.png`).
+  - Atalhos criados em pastas sandbox (desktop e Programas\MCNX): `Minecraft 26.3.lnk` nos dois;
+    ícone próprio copiado para `HOME\icons\mcnx-shortcut.ico` (cubo MCNX + selo verde de play).
+  - Propriedades lidas via `WScript.Shell`: `TargetPath = ...\MCNX.exe`,
+    `Arguments = --launch "26.3" --mode fabric`, `IconLocation = ...\icons\mcnx-shortcut.ico,0`,
+    `Description = Abrir Minecraft 26.3 direto pelo MCNX (repara mods em segundo plano)`.
+  - **Abertura direta (sem launcher):** `MCNX.exe --launch 26.3 --mode vanilla` abriu o `javaw.exe`
+    (PID 23172) em ~5,1 s, saiu com **código 0**, atualizou `latest.log` do Minecraft (760 bytes) e o
+    jogo foi encerrado pelo teste; nenhuma janela do launcher foi criada.
+  - Nome do atalho inclui “(Vanilla)” quando o modo Vanilla está selecionado; ícone próprio em
+    `mcnx_shortcut.ico` gerado por `make_icon.py` e incluído no pacote.
+  - **Correção pós-21:56 (conflito de mods no atalho):** o modo `--launch`/segundo plano agora usa o
+    mesmo pipeline do launcher e repara a versão antes de abrir — nova tentativa de `resolve_conflicts`
+    com beta/alpha, `repair_root_mod_conflicts` (move para `Mods Ver/<versão>/_conflitos/` o jar que
+    quebra menos mods, sem apagar) quando `check_root_before_launch` acusa conflito, reparo+nova
+    tentativa se o jogo fechar por conflito de mods e segunda chance no `_launch_direct`. Validado em
+    headless: `tests/test_launch_repair.py` (21/21 testes OK), conflito real Sodium 0.6.13 × Iris
+    1.8.1/More Culling 1.1.0 detectado e reparado com backup, `--selftest` exit 0. Exe 20/12/2026
+    22:08, 11.361.352 bytes, SHA-256 `6b6863fab8ec52528ce4d53058d448331c0ca66ad70d3b15aee1d3dce3ee3f50`.
+    **Não houve nova rodada real com WebView2/jogo após essa correção.**
+- **Risco / reversão:** baixo — atalhos são arquivos `.lnk` removíveis; reversão = apagar o atalho;
+  jars em conflito ficam preservados em `Mods Ver/<versão>/_conflitos/`.
+- **Status:** `aprovado` (correção de conflito validada em headless; rodada real pendente)
+
+## 9. Telinha de carregamento + minigame “Alimente o Cubo” no atalho direto
+
+- **Objetivo:** ao clicar no atalho direto (`MCNX.exe --launch "<versão>" --mode fabric|vanilla`),
+  abrir uma janela pequena (420×300, sem borda, sempre no topo, canto inferior direito da área útil)
+  com o **status real** do pipeline (conta, Fabric, mods, conflitos, abertura), o mascote cubo MCNX e o
+  minigame **“Alimente o Cubo”** (clique/Espaço alimenta o cubo; combo, barriga, rodada de 10 com
+  confete; fecha sozinha ~1 s após “Minecraft aberto!”; em erro mostra painel com “Tentar de novo” e
+  “Fechar”).
+- **Por que não basta o headless:** a janela real pywebview/WebView2, o `always-on-top`, o arraste,
+  o posicionamento no canto da tela, o foco e o fechamento automático via `pywebview.api.close()`
+  só podem ser validados no PC real. Headless já validado: `tests/test_splash_bridge.py` (26 testes
+  no total da suíte) e `splash_wp12/test_splash_ui.py` (36/36 checks, Playwright/Edge headless,
+  PT/EN, tema claro/escuro, reduced-motion, erro/retry, sucesso/fechamento). Exe 20/12/2026 22:22,
+  11.386.730 bytes, SHA-256 `e692ab88835ce7ca47ee3f6f5b23d8f6e526d415aadf76a6bfb8e5156c31e0e9`,
+  `--selftest` exit 0 (inclui `web/loading.html` no pacote).
+- **Pré-requisitos:** `MCNX.exe` recompilado com `web/loading.html` (rodada real em desktop virtual
+  oculto com o auxiliar do monitor secundário, ou pedido explícito do usuário).
+- **Passos/comandos exatos:**
+  1. `python verificacao\run_hidden_desktop.py verificacao\real_verify.py` (ou, no PC real,
+     clicar num atalho direto criado pelo MCNX) — a janela do splash deve aparecer no monitor
+     secundário (`-1366,383`) quando aplicável, nunca na tela principal.
+  2. Observar: título “MCNX”, chip “Minecraft <versão> · Fabric + Mods/Vanilla”, texto de status
+     mudando (“Verificando mods (n de N)…”, “Resolvendo conflitos…”, “Abrindo Minecraft…”).
+  3. Clicar na arena e pressionar Espaço: contador de lanches sobe, cubo mastiga, combo aparece;
+     com 10 lanches mostra “Comilão!”/“Mandou bem!” e confete.
+  4. Ao abrir o Minecraft: status “Minecraft aberto!”, barra 100% verde e a janela fecha sozinha
+     em ~1 s; nenhuma janela do launcher é criada.
+  5. Forçar um erro (ex.: sem rede/conta): painel “Não foi possível abrir o Minecraft” com
+     “Tentar de novo” (refaz o pipeline e fecha ao abrir) e “Fechar”.
+- **Resultado esperado:** janela 420×300 no canto inferior direito, sempre no topo, minimizável por
+  arraste, sem travar o carregamento; jogo abre normalmente; processo `MCNX.exe` encerra sozinho.
+- **Evidências a coletar:** captura passiva da janela do splash (idle, alimentando, erro, sucesso),
+  log `HOME\logs\gui-launch-*.log`, `latest.log`, tempo até o jogo abrir, lista de processos
+  (`MCNX` 0 após fechar, `Minecraft.Windows`/`javaw` encerrados pelo teste).
+- **Risco / reversão:** baixo — a telinha é uma janela separada do fluxo do jogo e só roda no
+  `--launch`; reversão = remover a criação da janela em `mcnx_app._launch_direct` (fallback atual
+  roda o pipeline sem janela). Jars em conflito continuam preservados em `Mods Ver/<versão>/_conflitos/`.
+- **Cache de verificação de mods (20/12/2026, pós-22:16):** o pipeline agora grava
+  `%LOCALAPPDATA%\MCNX\mods-verify-stamp.json` (versão, Fabric id, slugs do manifesto, allow_pre,
+  estado ativo/manual, assinatura tamanho+mtime de cada jar da raiz e de `Mods Ver/<versão>/`) e,
+  se nada mudou e o selo tem menos de 6h, pula a verificação completa (SHA-512/scan/conflitos) e
+  abre direto; qualquer alteração local invalida o selo. `resolve_conflicts` também reaproveita
+  jars já existentes na raiz/arquivo em vez de baixar de novo. Medido em sandbox headless (sem
+  abrir o jogo): `launch_process` em **0,03 s** na segunda abertura contra **2,87 s** na primeira/
+  completa; suíte `tests/test_mods_stamp.py` incluída (28 testes no total). Validação real do ganho
+  de tempo e do selo no `HOME` real fica para a mesma rodada real pendente.
+- **Status:** `pendente` (headless aprovado; falta rodada real com WebView2 + jogo).
+
 ---
 
 ## Checklist de fechamento
@@ -227,6 +329,15 @@ A edição roda **somente Vanilla**; mods/addons do Bedrock não são gerenciado
       catálogo em modal (Configurações só com ajustes; janelas do teste no monitor secundário)
 - [x] Validação final v1.0.1 (20/12/2026 21:31–21:32) — **32/32 checks OK**; exe com
       FileVersion 1.0.1.0 / ProductVersion 1.0.1; janelas do teste no monitor secundário
+- [x] Item 7 — janela/interface (21:50): **40/40 checks OK**; maximizar = área útil 1920×1040 (sem
+      cobrir a taskbar), restaurar/ajustar à tela, tamanho salvo e zoom Automático/Pequeno/Médio/Grande
+- [x] Item 8 — atalho direto por versão + ícone próprio + CLI `--launch` (21:56): **46/46 checks OK**;
+      `.lnk` na Área de Trabalho/Menu Iniciar, propriedades corretas e Java 26.3 aberto direto (rc=0)
+- [x] Correção 20/12/2026 22:08 — atalho repara conflitos de mods em segundo plano antes de abrir:
+      `tests/test_launch_repair.py` OK (21 testes no total), conflito real detectado/reparado em
+      headless, `--selftest` exit 0; **rodada real com WebView2/jogo não repetida após esta correção**
+- [ ] Item 9 — telinha de carregamento + minigame “Alimente o Cubo” no atalho direto: **pendente**
+      de rodada real (headless 36/36 checks + 26 testes unitários OK)
 - [x] Processos abertos pelo teste encerrados; nenhum estado global do usuário alterado
       (`processes_after`: MCNX 0, Minecraft.Windows 0, javaw 0; `real_home_unchanged=true`)
 

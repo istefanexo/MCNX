@@ -34,6 +34,9 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+import mcnx_ui_kit  # noqa: E402
 EVID = ROOT / "verificacao" / "evidencias"
 EVID.mkdir(parents=True, exist_ok=True)
 T0 = time.time()
@@ -674,6 +677,12 @@ def main():
     env = os.environ.copy()
     env["MCNX_HOME"] = str(HOME)
     env["MCNX_MC_DIR"] = str(MC)
+    sc_desktop = BASE / "shortcuts_desktop"
+    sc_programs = BASE / "shortcuts_programs"
+    sc_desktop.mkdir(parents=True, exist_ok=True)
+    sc_programs.mkdir(parents=True, exist_ok=True)
+    env["MCNX_SHORTCUT_DESKTOP_DIR"] = str(sc_desktop)
+    env["MCNX_SHORTCUT_PROGRAMS_DIR"] = str(sc_programs)
     env["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = "--remote-debugging-port=%d --remote-allow-origins=*" % port
 
     frame_result = {}
@@ -920,6 +929,116 @@ def main():
         check("Escape fecha o catalogo Novidades",
               page.evaluate("!document.getElementById('modal-news').classList.contains('open')"))
 
+        # ---------- JANELA: maximizar respeita taskbar, ajustar a tela, persistencia e zoom ----------
+        page.click('.nav-item[data-view="settings"]')
+        page.wait_for_selector("#set-ui-scale-seg", timeout=10000)
+        page.wait_for_timeout(200)
+
+        def near_rect(a, b, tol=3):
+            return bool(a and b) and all(abs(int(a[k]) - int(b[k])) <= tol for k in ("x", "y", "w", "h"))
+
+        hwnd_mc = _find_mcnx_hwnd()
+        check("Janela real do MCNX localizada (HWND)", bool(hwnd_mc), str(hwnd_mc))
+        if hwnd_mc:
+            wa_mc = mcnx_ui_kit.work_area_for_window(hwnd_mc)
+            rect0 = mcnx_ui_kit.get_window_rect(hwnd_mc)
+            page.click("#btn-max")
+            page.wait_for_timeout(400)
+            rect_max = mcnx_ui_kit.get_window_rect(hwnd_mc)
+            saved_max = json.loads((HOME / "gui-settings.json").read_text(encoding="utf-8")).get("window_state")
+            REPORT["item7_window"] = {"work_area": wa_mc, "before": rect0, "maximized": rect_max, "saved_max": saved_max}
+            check("Maximizar respeita a barra de tarefas (usa area util, nao tela cheia)",
+                  near_rect(rect_max, wa_mc), "rect=%s work_area=%s" % (rect_max, wa_mc))
+            check("Janela maximizada salva estado maximized=true", bool(saved_max and saved_max.get("maximized") is True), str(saved_max))
+            page.click("#btn-max")
+            page.wait_for_timeout(400)
+            rect_rest = mcnx_ui_kit.get_window_rect(hwnd_mc)
+            saved_ws = json.loads((HOME / "gui-settings.json").read_text(encoding="utf-8")).get("window_state")
+            REPORT["item7_window"]["restored"] = rect_rest
+            REPORT["item7_window"]["saved_ws"] = saved_ws
+            check("Restaurar volta ao tamanho anterior (nao fica em tela cheia)",
+                  rect0 is not None and near_rect(rect_rest, rect0), "restored=%s before=%s" % (rect_rest, rect0))
+            check("Tamanho da janela e salvo nas configuracoes",
+                  bool(saved_ws and rect_rest and saved_ws.get("w") == rect_rest["w"] and saved_ws.get("h") == rect_rest["h"]),
+                  str(saved_ws))
+
+        # escala da interface (WebView2 ZoomFactor)
+        iw0 = page.evaluate("window.innerWidth")
+        page.click('#set-ui-scale-seg button[data-scale="large"]')
+        page.wait_for_timeout(550)
+        large_state = page.evaluate("(() => { const b = document.querySelector('#set-ui-scale-seg button.active'); return {attr: document.documentElement.getAttribute('data-ui-scale'), innerWidth: window.innerWidth, active: b ? b.dataset.scale : ''}; })()")
+        saved_scale = json.loads((HOME / "gui-settings.json").read_text(encoding="utf-8")).get("ui_scale")
+        REPORT["item7_ui_scale"] = {"innerWidth_before": iw0, "large": large_state, "saved": saved_scale}
+        check("Tamanho da interface Grande aplica zoom e persiste",
+              large_state.get("attr") == "large" and large_state.get("active") == "large"
+              and large_state.get("innerWidth", iw0) < iw0 and saved_scale == "large",
+              json.dumps({"iw0": iw0, **large_state, "saved": saved_scale}, ensure_ascii=False))
+        page.click('#set-ui-scale-seg button[data-scale="small"]')
+        page.wait_for_timeout(550)
+        small_state = page.evaluate("({attr: document.documentElement.getAttribute('data-ui-scale'), innerWidth: window.innerWidth})")
+        REPORT["item7_ui_scale"]["small"] = small_state
+        check("Tamanho da interface Pequeno aumenta a area visivel (zoom menor)",
+              small_state.get("attr") == "small" and small_state.get("innerWidth", 0) > large_state.get("innerWidth", 1),
+              json.dumps(small_state))
+        page.click('#set-ui-scale-seg button[data-scale="auto"]')
+        page.wait_for_timeout(350)
+        REPORT["item7_ui_scale"]["auto_innerWidth"] = page.evaluate("window.innerWidth")
+
+        # ---------- ATALHO DIRETO DA VERSAO (modal + .lnk real em sandbox) ----------
+        page.click('.nav-item[data-view="play"]')
+        page.wait_for_selector("#btn-create-shortcut", timeout=10000)
+        page.wait_for_timeout(250)
+        page.click("#btn-create-shortcut")
+        page.wait_for_selector("#modal-shortcut.open", timeout=10000)
+        page.wait_for_timeout(200)
+        sc_modal = page.evaluate("""() => ({
+            open: document.getElementById('modal-shortcut').classList.contains('open'),
+            desc: document.getElementById('shortcut-desc').textContent,
+            desktop: document.getElementById('sc-desktop').checked,
+            startmenu: document.getElementById('sc-startmenu').checked,
+            pinHint: document.querySelector('#modal-shortcut [data-i18n="shortcut_pin_hint"]').textContent,
+        })""")
+        page.screenshot(path=str(EVID / "09_atalho_modal.png"))
+        REPORT["evidence"].append("verificacao/evidencias/09_atalho_modal.png")
+        check("Modal Criar atalho: descricao da versao/modo e area de trabalho por padrao",
+              sc_modal["open"] and "26.3" in sc_modal["desc"] and "Fabric + Mods" in sc_modal["desc"]
+              and sc_modal["desktop"] is True and "Fixar na barra de tarefas" in sc_modal["pinHint"],
+              json.dumps(sc_modal, ensure_ascii=False)[:420])
+        page.check("#sc-startmenu")
+        page.click("#btn-shortcut-create")
+        page.wait_for_function("!document.getElementById('modal-shortcut').classList.contains('open')", timeout=25000)
+        page.wait_for_timeout(500)
+        lnk_desktop = sc_desktop / "Minecraft 26.3.lnk"
+        lnk_start = sc_programs / "MCNX" / "Minecraft 26.3.lnk"
+        icon_sc = HOME / "icons" / "mcnx-shortcut.ico"
+        sc_props = {}
+        if lnk_desktop.is_file():
+            ps = str(Path(os.environ.get("SystemRoot") or r"C:\Windows") / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe")
+            script = ('$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:L); '
+                      '[Console]::OutputEncoding=[Text.Encoding]::UTF8; '
+                      '@{target=$s.TargetPath; args=$s.Arguments; icon=$s.IconLocation; desc=$s.Description} | ConvertTo-Json -Compress')
+            env2 = os.environ.copy()
+            env2["L"] = str(lnk_desktop)
+            rr = subprocess.run([ps, "-NoProfile", "-NonInteractive", "-Command", script],
+                                capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW, env=env2)
+            try:
+                sc_props = json.loads(rr.stdout.strip())
+            except Exception:
+                sc_props = {"raw": rr.stdout.strip()[:200], "err": rr.stderr.strip()[:160]}
+        REPORT["item8_shortcut"] = {
+            "desktop_lnk": str(lnk_desktop), "startmenu_lnk": str(lnk_start),
+            "desktop_exists": lnk_desktop.is_file(), "startmenu_exists": lnk_start.is_file(),
+            "icon_exists": icon_sc.is_file(), "props": sc_props,
+        }
+        check("Atalho criado na Area de Trabalho e no Menu Iniciar (sandbox) com icone proprio",
+              lnk_desktop.is_file() and lnk_start.is_file() and icon_sc.is_file(),
+              "desktop=%s start=%s icon=%s" % (lnk_desktop.is_file(), lnk_start.is_file(), icon_sc.is_file()))
+        check("Atalho aponta para MCNX.exe com --launch 26.3 --mode fabric e icone proprio",
+              str(sc_props.get("target", "")).lower().endswith("mcnx.exe")
+              and sc_props.get("args") == '--launch "26.3" --mode fabric'
+              and str(sc_props.get("icon", "")).lower().startswith(str(icon_sc).lower()),
+              json.dumps(sc_props, ensure_ascii=False)[:380])
+
         # ---------- ITEM 4: Java 26.3 (Vanilla, offline, sandbox) ----------
         page.click('.nav-item[data-view="play"]')
         page.wait_for_timeout(200)
@@ -998,6 +1117,60 @@ def main():
             REPORT["item4_java"]["killed"] = kill_pids(new_java_pids, "javaw")
             check("Java: processo do teste encerrado", wait_no_pids("javaw", new_java_pids), str(new_java_pids))
         page.wait_for_timeout(800)
+
+        # ---------- CLI DIRETO (mesmo comando do atalho): abre Java sem janela do launcher ----------
+        latest_cli = MC / "logs" / "latest.log"
+        log_before_cli = (latest_cli.stat().st_mtime_ns, latest_cli.stat().st_size) if latest_cli.is_file() else None
+        javaw_before_cli = pids_basic("javaw")
+        cli_env = os.environ.copy()
+        cli_env["MCNX_HOME"] = str(HOME)
+        cli_env["MCNX_MC_DIR"] = str(MC)
+        cli_env.pop("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", None)
+        t_cli = time.time()
+        cli_proc = subprocess.Popen([str(MCNX_EXE), "--launch", "26.3", "--mode", "vanilla"],
+                                    cwd=str(ROOT), env=cli_env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        cli_pids = []
+        while time.time() - t_cli < 90:
+            new = pids_basic("javaw") - javaw_before_cli
+            if new:
+                cli_pids = sorted(new)
+                break
+            if cli_proc.poll() is not None:
+                break
+            time.sleep(0.4)
+        cli_rc = None
+        try:
+            cli_rc = cli_proc.wait(timeout=60)
+        except Exception:
+            cli_rc = None
+        cli_log = ""
+        end_cli = time.time() + 20
+        while time.time() < end_cli:
+            if latest_cli.is_file():
+                try:
+                    txt = latest_cli.read_text(encoding="utf-8", errors="replace")
+                    if txt:
+                        cli_log = txt
+                    if any(k in cli_log for k in ("Setting user", "LWJGL", "Started", "Created:")):
+                        break
+                except Exception:
+                    pass
+            time.sleep(0.5)
+        log_after_cli = (latest_cli.stat().st_mtime_ns, latest_cli.stat().st_size) if latest_cli.is_file() else None
+        REPORT["item9_cli_direct"] = {
+            "javaw_pids": cli_pids, "exit_code": cli_rc, "log_len": len(cli_log),
+            "time_s": round(time.time() - t_cli, 1), "log_changed": log_before_cli != log_after_cli,
+        }
+        check("Atalho/CLI direto: MCNX.exe --launch abriu o Java 26.3 sem janela do launcher",
+              bool(cli_pids) and cli_rc == 0, "pids=%s rc=%s" % (cli_pids, cli_rc))
+        check("Atalho/CLI direto: latest.log do Minecraft atualizado",
+              any(k in cli_log for k in ("Setting user", "LWJGL", "Started", "Created:")) and log_before_cli != log_after_cli,
+              "len=%d changed=%s" % (len(cli_log), log_before_cli != log_after_cli))
+        if cli_pids:
+            new_java_pids = list(set(new_java_pids) | set(cli_pids))
+            REPORT["item9_cli_direct"]["killed"] = kill_pids(cli_pids, "javaw")
+            check("Atalho/CLI direto: processo do jogo encerrado", wait_no_pids("javaw", cli_pids), str(cli_pids))
+        page.wait_for_timeout(600)
 
         # ---------- ITEM 2: Bedrock real via shell ----------
         bedrock_before = pids_basic("Minecraft.Windows")

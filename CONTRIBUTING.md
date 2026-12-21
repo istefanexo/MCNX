@@ -1,8 +1,10 @@
-# Contribuindo com o MCNX
+# Contributing to MCNX
 
-Contribuições, sugestões, correções de bugs e melhorias são muito bem-vindas!
+**English** | [Português (BR)](CONTRIBUTING.pt-BR.md)
 
-## Como rodar localmente
+Contributions, suggestions, bug fixes, and improvements are very welcome!
+
+## Running Locally
 
 ```powershell
 git clone https://github.com/istefanexo/MCNX.git
@@ -11,16 +13,16 @@ pip install -r requirements.txt
 python mcnx_app.py
 ```
 
-## Rodando os testes
+## Running Tests
 
-Antes de abrir um Pull Request, garanta que toda a suíte passa:
+Before opening a Pull Request, make sure the full test suite passes:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-## Padrões do projeto
+## Project Guidelines
 
-- **Zero vazamento de segredos:** nunca envie tokens, senhas, chaves de API ou caminhos pessoais no código ou em testes.
-- **Interface segura:** no frontend (`web/`), evite interpolar dados externos em `innerHTML` — use `textContent` / criação via DOM.
-- **Licença e atribuição (`Apache-2.0` + `NOTICE`):** todas as contribuições seguem a **Apache License 2.0** (Seção 5) e devem preservar os cabeçalhos de copyright e os arquivos `LICENSE` e `NOTICE` creditando **[@istefanexo](https://github.com/istefanexo)**.
+- **Zero secret leaks:** never commit tokens, passwords, API keys, or personal paths in code or tests.
+- **Safe UI rendering:** in the frontend (`web/`), avoid interpolating external data into `innerHTML` — use `textContent` and DOM element creation.
+- **License & attribution (`Apache-2.0` + `NOTICE`):** all contributions fall under the **Apache License 2.0** (Section 5) and must preserve copyright headers as well as `LICENSE` and `NOTICE` crediting **[@istefanexo](https://github.com/istefanexo)**.

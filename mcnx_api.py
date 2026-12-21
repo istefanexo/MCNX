@@ -84,6 +84,56 @@ def _read_b64_asset(filename):
     return ""
 
 
+def _known_folder(csidl, env_override=None):
+    """Pasta conhecida do Windows (Desktop/Programs), com override opcional para testes."""
+    if env_override and os.environ.get(env_override):
+        return Path(os.environ[env_override])
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(260)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, int(csidl), None, 0, buf) == 0 and buf.value:
+            return Path(buf.value)
+    except Exception:
+        pass
+    return None
+
+
+def _create_windows_shortcut(lnk_path, target, arguments, workdir, icon_path, description):
+    """Cria um .lnk via WScript.Shell (PowerShell sem janela). Valores passam por variaveis de ambiente."""
+    try:
+        ps = Path(os.environ.get("SystemRoot") or r"C:\Windows") / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+        exe = str(ps) if ps.is_file() else "powershell.exe"
+        script = (
+            '$ErrorActionPreference = "Stop"; '
+            '$shell = New-Object -ComObject WScript.Shell; '
+            '$sc = $shell.CreateShortcut($env:MCNX_LNK_PATH); '
+            '$sc.TargetPath = $env:MCNX_LNK_TARGET; '
+            '$sc.Arguments = $env:MCNX_LNK_ARGS; '
+            '$sc.WorkingDirectory = $env:MCNX_LNK_WORKDIR; '
+            '$sc.IconLocation = $env:MCNX_LNK_ICON; '
+            '$sc.Description = $env:MCNX_LNK_DESC; '
+            '$sc.WindowStyle = 1; '
+            '$sc.Save();'
+        )
+        env2 = os.environ.copy()
+        env2.update({
+            "MCNX_LNK_PATH": str(lnk_path),
+            "MCNX_LNK_TARGET": str(target),
+            "MCNX_LNK_ARGS": str(arguments),
+            "MCNX_LNK_WORKDIR": str(workdir),
+            "MCNX_LNK_ICON": "%s,0" % str(icon_path),
+            "MCNX_LNK_DESC": str(description)[:200],
+        })
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+        r = subprocess.run([exe, "-NoProfile", "-NonInteractive", "-Command", script],
+                           capture_output=True, text=True, timeout=30, env=env2, creationflags=flags)
+        if r.returncode != 0 or not Path(lnk_path).is_file():
+            return False, ((r.stderr or r.stdout or "Falha ao criar o atalho").strip()[:160])
+        return True, ""
+    except Exception as exc:
+        return False, str(exc)[:160]
+
+
 def _account_snapshot():
     """Resumo seguro da conta ativa e contas salvas (ZERO tokens enviados ao JS)."""
     try:
@@ -139,6 +189,38 @@ def _avatar_b64(raw_override=None, size=28):
         return ""
 
 
+def _skin_front_b64(width=156, height=224):
+    try:
+        skin_obj = None
+        acc_raw = mcnx_skin.load_account_skin_cache()
+        if acc_raw:
+            skin_obj = mcnx_skin.skin_from_png(acc_raw)
+        if skin_obj is None:
+            loc = mcnx_skin.load_local_skin()
+            if loc:
+                skin_obj = mcnx_skin.skin_from_png(loc[0])
+        if skin_obj is None:
+            skin_obj = mcnx_skin.default_skin()
+        return mcnx_skin.render_skin_front_png_b64(skin_obj, variant="classic", width=width, height=height, bg=(26, 26, 32))
+    except Exception:
+        return ""
+
+
+def _world_icon_b64(folder):
+    try:
+        if not folder or "/" in str(folder) or "\\" in str(folder) or ".." in str(folder):
+            return ""
+        p = MC_DIR / "saves" / str(folder) / "icon.png"
+        if not p.is_file() or p.stat().st_size > 262144:
+            return ""
+        raw = p.read_bytes()
+        if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            return ""
+        return base64.b64encode(raw).decode("ascii")
+    except Exception:
+        return ""
+
+
 class McnxApi:
     """API exposta para window.pywebview.api no frontend WebView2."""
 
@@ -151,6 +233,9 @@ class McnxApi:
         self._entries = []
         self._bedrock_profile = None
         self._selected_base = ""
+        self._maximized = False
+        self._pre_max_rect = None
+        self._ui_scale = None
         self._login_cancel = None
         self._login_gen = 0
         self._skin_cache = {"skin": None, "raw": None, "variant": "classic", "name": "", "source": "none"}
@@ -199,7 +284,94 @@ class McnxApi:
                 pass
         return True
 
+    def _hwnd(self):
+        try:
+            native = getattr(self._window, "native", None) if self._window is not None else None
+            if native is not None and hasattr(native, "Handle"):
+                return int(native.Handle.ToInt64())
+        except Exception:
+            pass
+        return 0
+
+    def save_window_state(self):
+        """Salva tamanho/posicao (e se estava maximizado) para restaurar na proxima abertura."""
+        try:
+            hwnd = self._hwnd()
+            if not hwnd:
+                return False
+            st = mcnx_core.load_settings()
+            if self._maximized:
+                rect = self._pre_max_rect or st.get("window_state") or mcnx_ui_kit.get_window_rect(hwnd)
+                maximized = True
+            else:
+                rect = mcnx_ui_kit.get_window_rect(hwnd) or self._pre_max_rect or st.get("window_state")
+                maximized = False
+            if not rect:
+                return False
+            clean = mcnx_core._sanitize_window_state({**rect, "maximized": maximized})
+            if not clean:
+                return False
+            st["window_state"] = clean
+            mcnx_core.save_settings()
+            return True
+        except Exception:
+            return False
+
+    def apply_window_geometry(self):
+        """Reaplica a geometria salva no HWND real (maximizar = area util, sem cobrir a barra de tarefas)."""
+        try:
+            hwnd = self._hwnd()
+            if not hwnd:
+                return False
+            st = mcnx_core.load_settings()
+            ws = mcnx_core._sanitize_window_state(st.get("window_state"))
+            if not ws:
+                return False
+            wa = mcnx_ui_kit.work_area_for_rect(ws)
+            normal = mcnx_ui_kit.clamp_rect_to_work_area(ws, wa)
+            self._pre_max_rect = dict(normal)
+            if ws.get("maximized"):
+                wa_now = mcnx_ui_kit.work_area_for_rect(normal)
+                mcnx_ui_kit.set_window_rect(hwnd, wa_now["x"], wa_now["y"], wa_now["w"], wa_now["h"])
+                self._maximized = True
+            else:
+                mcnx_ui_kit.set_window_rect(hwnd, normal["x"], normal["y"], normal["w"], normal["h"])
+                self._maximized = False
+            return True
+        except Exception:
+            return False
+
     def toggle_maximize(self):
+        """Maximiza/restaura usando a area util do monitor (taskbar continua visivel)."""
+        hwnd = self._hwnd()
+        if hwnd:
+            try:
+                if self._maximized:
+                    st = mcnx_core.load_settings()
+                    rect = self._pre_max_rect or mcnx_core._sanitize_window_state(st.get("window_state"))
+                    if rect:
+                        wa = mcnx_ui_kit.work_area_for_rect(rect)
+                        rect = mcnx_ui_kit.clamp_rect_to_work_area(rect, wa)
+                    else:
+                        rect = mcnx_ui_kit.fit_rect_to_work_area(mcnx_ui_kit.work_area_for_window(hwnd))
+                    mcnx_ui_kit.set_window_rect(hwnd, rect["x"], rect["y"], rect["w"], rect["h"])
+                    self._maximized = False
+                    self._pre_max_rect = None
+                    self.save_window_state()
+                    return {"maximized": False}
+                cur = mcnx_ui_kit.get_window_rect(hwnd)
+                if not cur:
+                    return {"maximized": False}
+                wa = mcnx_ui_kit.work_area_for_window(hwnd)
+                normal = mcnx_ui_kit.clamp_rect_to_work_area(cur, wa)
+                self._pre_max_rect = dict(normal)
+                mcnx_ui_kit.set_window_rect(hwnd, wa["x"], wa["y"], wa["w"], wa["h"])
+                self._maximized = True
+                self.save_window_state()
+                return {"maximized": True}
+            except Exception:
+                pass
+        # fallback sem HWND (outros SO/testes)
         if self._window is not None:
             try:
                 if getattr(self, "_is_maximized", False):
@@ -213,6 +385,172 @@ class McnxApi:
                 pass
         return {"maximized": False}
 
+    def start_move(self):
+        """Move a janela nativamente via Win32 HTCAPTION (suporta varios monitores e Snap) e salva posicao."""
+        hwnd = self._hwnd()
+        if not hwnd:
+            return {"ok": False}
+        native = getattr(self._window, "native", None) if self._window is not None else None
+
+        def _do_move():
+            try:
+                import ctypes
+                u32 = ctypes.windll.user32
+                if self._maximized:
+                    # Restaura tamanho normal centralizado horizontalmente no cursor antes de arrastar
+                    class POINT(ctypes.Structure):
+                        _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+                    pt = POINT()
+                    u32.GetCursorPos(ctypes.byref(pt))
+                    st = mcnx_core.load_settings()
+                    rect = self._pre_max_rect or mcnx_core._sanitize_window_state(st.get("window_state"))
+                    if not rect:
+                        rect = mcnx_ui_kit.fit_rect_to_work_area(mcnx_ui_kit.work_area_for_window(hwnd))
+                    w, h = int(rect["w"]), int(rect["h"])
+                    nx = int(pt.x) - w // 2
+                    ny = max(int(pt.y) - 18, mcnx_ui_kit.work_area_for_window(hwnd)["y"])
+                    mcnx_ui_kit.set_window_rect(hwnd, nx, ny, w, h)
+                    self._maximized = False
+                    self._pre_max_rect = None
+                u32.ReleaseCapture()
+                u32.SendMessageW(ctypes.c_void_p(hwnd), 0x00A1, 2, 0)  # WM_NCLBUTTONDOWN + HTCAPTION
+                self.save_window_state()
+            except Exception:
+                pass
+
+        try:
+            if native is not None:
+                from System import Action
+                native.BeginInvoke(Action(_do_move))
+                return {"ok": True}
+        except Exception:
+            pass
+        threading.Thread(target=_do_move, daemon=True).start()
+        return {"ok": True}
+
+    def start_resize(self, edge):
+        """Inicia redimensionamento nativo Win32 ao arrastar bordas ou cantos da janela frameless."""
+        ht_map = {
+            "left": 10,          # HTLEFT
+            "right": 11,         # HTRIGHT
+            "top": 12,           # HTTOP
+            "top-left": 13,      # HTTOPLEFT
+            "top-right": 14,     # HTTOPRIGHT
+            "bottom": 15,        # HTBOTTOM
+            "bottom-left": 16,   # HTBOTTOMLEFT
+            "bottom-right": 17,  # HTBOTTOMRIGHT
+        }
+        ht = ht_map.get(str(edge or "").lower())
+        hwnd = self._hwnd()
+        if not ht or not hwnd:
+            return {"ok": False}
+        self._maximized = False
+        self._pre_max_rect = None
+        native = getattr(self._window, "native", None) if self._window is not None else None
+
+        def _do_resize():
+            try:
+                import ctypes
+                u32 = ctypes.windll.user32
+                u32.ReleaseCapture()
+                u32.SendMessageW(ctypes.c_void_p(hwnd), 0x00A1, ht, 0)  # WM_NCLBUTTONDOWN
+                self.save_window_state()
+            except Exception:
+                pass
+
+        try:
+            if native is not None:
+                from System import Action
+                native.BeginInvoke(Action(_do_resize))
+                return {"ok": True}
+        except Exception:
+            pass
+        threading.Thread(target=_do_resize, daemon=True).start()
+        return {"ok": True}
+
+    def set_ui_scale(self, factor=1.0):
+        """Aplica zoom da interface no WebView2 (tamanho de textos/icones/controles)."""
+        try:
+            f = float(factor)
+        except Exception:
+            f = 1.0
+        f = max(0.75, min(1.35, f))
+        win = self._window
+        if win is None:
+            return {"ok": True, "factor": f}
+        try:
+            native = getattr(win, "native", None)
+            wv = getattr(native, "webview", None) if native is not None else None
+            if wv is None:
+                return {"ok": False, "error": "webview indisponivel"}
+
+            def _apply():
+                wv.ZoomFactor = f
+
+            try:
+                from System import Action
+                native.Invoke(Action(_apply))
+            except Exception:
+                _apply()
+            self._ui_scale = f
+            return {"ok": True, "factor": f}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)[:120]}
+
+    def create_shortcut(self, base, mode="fabric", destinations=None):
+        """Cria atalho .lnk que abre a versao Java direto (sem abrir o launcher) com icone proprio."""
+        if not mcnx_core._is_safe_version(base):
+            return {"ok": False, "error": "Versão inválida."}
+        if mode not in ("fabric", "vanilla"):
+            mode = "fabric"
+        dests = []
+        for d in (["desktop"] if destinations is None else destinations):
+            d = str(d).lower()
+            if d in ("desktop", "startmenu") and d not in dests:
+                dests.append(d)
+        if not dests:
+            return {"ok": False, "error": "Escolha pelo menos um destino."}
+        try:
+            # Icone proprio do atalho direto (persistente em HOME/icons)
+            icon_dir = mcnx.ensure_dir(HOME / "icons")
+            icon_dst = icon_dir / "mcnx-shortcut.ico"
+            src_icon = _resource_path("mcnx_shortcut.ico")
+            if not src_icon.is_file():
+                src_icon = _resource_path("mcnx.ico")
+            if src_icon.is_file():
+                raw = src_icon.read_bytes()
+                if (not icon_dst.is_file()) or icon_dst.read_bytes() != raw:
+                    icon_dst.write_bytes(raw)
+            if getattr(sys, "frozen", False) and sys.executable:
+                target = Path(sys.executable).resolve()
+            else:
+                cand = HERE / "MCNX.exe"
+                target = cand.resolve() if cand.is_file() else Path(sys.executable).resolve()
+            args = '--launch "%s" --mode %s' % (base, mode)
+            safe_base = re.sub(r'[<>:"/\\|?*]+', "_", str(base)).strip() or "Java"
+            name = "Minecraft %s%s.lnk" % (safe_base, " (Vanilla)" if mode == "vanilla" else "")
+            desc = "Abrir Minecraft %s direto pelo MCNX" % base
+            created = []
+            for d in dests:
+                if d == "desktop":
+                    base_dir = _known_folder(0x0010, "MCNX_SHORTCUT_DESKTOP_DIR")
+                    if not base_dir:
+                        return {"ok": False, "error": "Pasta da área de trabalho não encontrada."}
+                    lnk = base_dir / name
+                else:
+                    base_dir = _known_folder(0x0002, "MCNX_SHORTCUT_PROGRAMS_DIR")
+                    if not base_dir:
+                        return {"ok": False, "error": "Pasta do Menu Iniciar não encontrada."}
+                    lnk = mcnx.ensure_dir(base_dir / "MCNX") / name
+                ok, err = _create_windows_shortcut(lnk, target, args, target.parent, icon_dst, desc)
+                if not ok:
+                    return {"ok": False, "error": err or "Não foi possível criar o atalho."}
+                created.append(str(lnk))
+            self._log("Atalho criado para Minecraft %s (%s)." % (base, ", ".join(dests)))
+            return {"ok": True, "shortcuts": created, "name": name, "icon": str(icon_dst)}
+        except Exception as exc:
+            return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:160]}
+
     def close(self):
         if self._login_cancel is not None:
             try:
@@ -221,10 +559,37 @@ class McnxApi:
                 pass
         if self._window is not None:
             try:
+                self.save_window_state()
+            except Exception:
+                pass
+            try:
                 self._window.destroy()
             except Exception:
                 pass
         return True
+
+    def check_app_update(self):
+        """Verifica silenciosamente se ha nova versao do MCNX no GitHub Releases."""
+        cur = str(getattr(mcnx, "LAUNCHER_VERSION", "1.0.2")).lstrip("v")
+        try:
+            def _ver_tuple(v):
+                nums = [int(x) for x in re.findall(r"\d+", str(v or ""))[:4]]
+                while len(nums) < 3:
+                    nums.append(0)
+                return tuple(nums)
+
+            url = "https://api.github.com/repos/istefanexo/MCNX/releases/latest"
+            data = mcnx.http(url, headers={"User-Agent": "MCNX/%s" % cur}, timeout=5, as_json=True, retries=1)
+            if not isinstance(data, dict):
+                return {"ok": False, "has_update": False, "current": cur}
+            latest = str(data.get("tag_name") or "").strip().lstrip("v")
+            html_url = str(data.get("html_url") or "https://github.com/istefanexo/MCNX/releases/latest").strip()
+            if not html_url.startswith("https://github.com/istefanexo/MCNX"):
+                html_url = "https://github.com/istefanexo/MCNX/releases/latest"
+            has_update = bool(latest) and _ver_tuple(latest) > _ver_tuple(cur)
+            return {"ok": True, "has_update": has_update, "current": cur, "latest": latest, "url": html_url}
+        except Exception:
+            return {"ok": False, "has_update": False, "current": cur}
 
     def open_url(self, url):
         if mcnx_core._url_allowed(url, ALLOWED_EXTERNAL_HOSTS):
@@ -325,7 +690,7 @@ class McnxApi:
         threading.Thread(target=self._bg_sync_avatar, daemon=True).start()
         self._log("MCNX pronto. %d versões listadas." % len(entries))
         return {
-            "app_version": getattr(mcnx, "LAUNCHER_VERSION", "1.0.1"),
+            "app_version": getattr(mcnx, "LAUNCHER_VERSION", "1.0.2"),
             "portable": bool(getattr(mcnx, "IS_PORTABLE", False)),
             "settings": st,
             "max_ram_gb": int(mcnx_core._total_ram_gb()),
@@ -340,8 +705,15 @@ class McnxApi:
     def get_bootstrap_extra(self):
         return {
             "account": _account_snapshot(),
-            "avatar_b64": _avatar_b64(size=28),
-            "quick_worlds": [{"folder": w["folder"], "name": w["name"], "date": w["date"], "size": w["size_text"]} for w in mcnx_v3.list_worlds(MC_DIR, limit=6)],
+            "avatar_b64": _avatar_b64(size=34),
+            "skin_front_b64": _skin_front_b64(width=156, height=224),
+            "quick_worlds": [
+                {
+                    "folder": w["folder"], "name": w["name"], "date": w["date"],
+                    "size": w["size_text"], "icon_b64": _world_icon_b64(w["folder"]),
+                }
+                for w in mcnx_v3.list_worlds(MC_DIR, limit=6)
+            ],
             "quick_servers": mcnx_v3.list_servers(MC_DIR)[:6],
         }
 
@@ -429,6 +801,8 @@ class McnxApi:
             st["resolution"] = value
         elif key == "theme_mode" and value in ("dark", "light"):
             st["theme_mode"] = value
+        elif key == "ui_scale" and value in ("auto", "small", "medium", "large"):
+            st["ui_scale"] = value
         elif key == "theme_preset":
             v = str(value or "default").lower()
             custom_ids = {"custom:" + t["id"] for t in (st.get("custom_themes") or [])}
@@ -744,73 +1118,108 @@ class McnxApi:
             if fabric_id:
                 slugs = mcnx_core.mods_set_slugs(self._log)
                 archive = ARCHIVE_ROOT / version
-                self._log("Verificando %d mods para %s (Modrinth, SHA-512)..." % (len(slugs), version))
-                downloaded = []
-                downloaded_by_slug = {}
-                done_n = 0
                 ap = snap["allow_pre"]
-                with ThreadPoolExecutor(max_workers=4) as pool:
-                    futs = {pool.submit(mcnx_core.download_mod_for_version, s, version, archive, self._log, ap): s for s in slugs}
-                    for fut in as_completed(futs):
-                        slug = futs[fut]
-                        done_n += 1
-                        self._progress("determinate", done_n / max(1, len(slugs)),
-                                       ("Verificando mods (%d de %d)…" if pt else "Checking mods (%d of %d)…") % (done_n, len(slugs)),
-                                       stage="mods")
-                        try:
-                            res = fut.result()
-                            if res:
-                                downloaded.append(Path(res))
-                                downloaded_by_slug[slug] = Path(res)
-                        except Exception as exc:
-                            self._log("  %s: pulado (%s)" % (slug, exc))
-
-                # Inclui mods manuais da versao
-                st_m = mcnx_core.load_state()
-                for mn in (st_m.get("manual_mods") or {}).get(version, []) or []:
-                    if not mcnx_core._is_safe_jar_name(mn):
-                        continue
-                    cands = [archive / mn]
-                    if st_m.get("current") == version:
-                        cands.append(MODS_ROOT / mn)
-                    for mp in cands:
-                        if mp.is_file() and mp.name not in {p.name for p in downloaded}:
+                fast_mods = False
+                try:
+                    fast_mods = mcnx_core.mods_verify_stamp_valid(version, slugs, ap, fabric_id)
+                    if fast_mods and mcnx_core.check_root_before_launch(version, self._log):
+                        fast_mods = False
+                except Exception:
+                    fast_mods = False
+                if fast_mods:
+                    self._log("Mods da %s conferidos recentemente e sem alteracoes — pulando verificacao." % version)
+                    self._progress("indeterminate", 0.0,
+                                   "Mods em dia — abrindo…" if pt else "Mods up to date — opening…", stage="mods")
+                else:
+                    self._log("Verificando %d mods para %s (Modrinth, SHA-512)..." % (len(slugs), version))
+                    downloaded = []
+                    downloaded_by_slug = {}
+                    done_n = 0
+                    with ThreadPoolExecutor(max_workers=4) as pool:
+                        futs = {pool.submit(mcnx_core.download_mod_for_version, s, version, archive, self._log, ap): s for s in slugs}
+                        for fut in as_completed(futs):
+                            slug = futs[fut]
+                            done_n += 1
+                            self._progress("determinate", done_n / max(1, len(slugs)),
+                                           ("Verificando mods (%d de %d)…" if pt else "Checking mods (%d of %d)…") % (done_n, len(slugs)),
+                                           stage="mods")
                             try:
-                                mcnx_core._scan_jar_or_raise(mp, mp.name, self._log, "manual " + mp.name)
-                                downloaded.append(mp)
-                                downloaded_by_slug.setdefault(Path(mn).stem, mp)
-                            except Exception:
-                                pass
-                            break
+                                res = fut.result()
+                                if res:
+                                    downloaded.append(Path(res))
+                                    downloaded_by_slug[slug] = Path(res)
+                            except Exception as exc:
+                                self._log("  %s: pulado (%s)" % (slug, exc))
 
-                if downloaded_by_slug:
-                    self._progress("indeterminate", 0.0, "Resolvendo conflitos…" if pt else "Resolving conflicts…", stage="mods")
-                    downloaded_by_slug, ok_res = mcnx_core.resolve_conflicts(
-                        downloaded_by_slug, slugs, version, archive, self._log, allow_pre=ap
-                    )
-                    if not ok_res:
-                        raise RuntimeError("Conflitos de mods não resolvidos automaticamente." if pt
-                                           else "Mod conflicts could not be resolved automatically.")
-                    downloaded = list(downloaded_by_slug.values())
+                    # Inclui mods manuais da versao
+                    st_m = mcnx_core.load_state()
+                    for mn in (st_m.get("manual_mods") or {}).get(version, []) or []:
+                        if not mcnx_core._is_safe_jar_name(mn):
+                            continue
+                        cands = [archive / mn]
+                        if st_m.get("current") == version:
+                            cands.append(MODS_ROOT / mn)
+                        for mp in cands:
+                            if mp.is_file() and mp.name not in {p.name for p in downloaded}:
+                                try:
+                                    mcnx_core._scan_jar_or_raise(mp, mp.name, self._log, "manual " + mp.name)
+                                    downloaded.append(mp)
+                                    downloaded_by_slug.setdefault(Path(mn).stem, mp)
+                                except Exception:
+                                    pass
+                                break
 
-                mcnx_core.prepare_mods(version, self._log, installed_bases, only_files=downloaded or None)
-                problems = mcnx_core.check_root_before_launch(version, self._log)
-                if problems:
-                    raise RuntimeError("Conflito de mods detectado antes de abrir — veja Detalhes." if pt
-                                       else "Mod conflict detected before launch — check Details.")
+                    if downloaded_by_slug:
+                        self._progress("indeterminate", 0.0, "Resolvendo conflitos…" if pt else "Resolving conflicts…", stage="mods")
+                        downloaded_by_slug, ok_res = mcnx_core.resolve_conflicts(
+                            downloaded_by_slug, slugs, version, archive, self._log, allow_pre=ap
+                        )
+                        if not ok_res and not ap:
+                            self._log("Tentando resolver conflitos com versoes beta/alpha do Modrinth...")
+                            downloaded_by_slug, ok_res = mcnx_core.resolve_conflicts(
+                                downloaded_by_slug, slugs, version, archive, self._log, allow_pre=True
+                            )
+                        if not ok_res:
+                            self._log("AVISO: conflito ainda pendente — o launcher vai reparar os mods em segundo plano.")
+                        downloaded = list(downloaded_by_slug.values())
 
-            # Abrir Minecraft
-            self._progress("indeterminate", 0.0, "Abrindo Minecraft…" if pt else "Opening Minecraft…", stage="launch")
-            proc, log_path = mcnx_core.launch_process(final_id, dict(account), options, "gui-launch")
-            self._log("Minecraft %s iniciado%s." % (version, " (Fabric)" if fabric_id else " (Vanilla)"))
-            deadline = time.time() + 1.0
-            rc = None
-            while time.time() < deadline:
-                rc = proc.poll()
-                if rc is not None:
+                    mcnx_core.prepare_mods(version, self._log, installed_bases, only_files=downloaded or None)
+                    problems = mcnx_core.check_root_before_launch(version, self._log)
+                    if problems:
+                        self._log("Conflito de mods detectado antes de abrir — reparando automaticamente...")
+                        mcnx_core.repair_root_mod_conflicts(version, self._log)
+                        problems = mcnx_core.check_root_before_launch(version, self._log)
+                    if problems:
+                        raise RuntimeError("Conflito de mods detectado antes de abrir — veja Detalhes." if pt
+                                           else "Mod conflict detected before launch — check Details.")
+                    mcnx_core.save_mods_verify_stamp(version, slugs, ap, fabric_id)
+
+            # Abrir Minecraft (se sair na hora por conflito de mods, repara e tenta de novo 1x)
+            launch_retry = 0
+            while True:
+                self._progress("indeterminate", 0.0, "Abrindo Minecraft…" if pt else "Opening Minecraft…", stage="launch")
+                proc, log_path = mcnx_core.launch_process(final_id, dict(account), options, "gui-launch")
+                self._log("Minecraft %s iniciado%s." % (version, " (Fabric)" if fabric_id else " (Vanilla)"))
+                deadline = time.time() + 1.0
+                rc = None
+                while time.time() < deadline:
+                    rc = proc.poll()
+                    if rc is not None:
+                        break
+                    time.sleep(0.05)
+                if rc is None or rc == 0:
                     break
-                time.sleep(0.05)
-            if rc is not None and rc != 0:
+                tail = mcnx_ui_kit._read_tail(log_path)
+                mod_issue = any(k in tail for k in ("Incompatible mods found", "ModResolutionException",
+                                                     "Some of your mods are incompatible", "fabric.mod.json"))
+                if fabric_id and mod_issue and launch_retry == 0:
+                    launch_retry += 1
+                    self._log("O jogo fechou por conflito de mods — reparando a versão e tentando abrir de novo...")
+                    try:
+                        mcnx_core.repair_root_mod_conflicts(version, self._log)
+                    except Exception as exc:
+                        self._log("Falha no reparo de mods: %s" % exc)
+                    continue
                 hint, ev = mcnx_ui_kit.diagnose_launch_failure(log_path, MC_DIR, lang=snap["lang"])
                 if ev:
                     self._log("Diagnóstico: %s" % ev)
