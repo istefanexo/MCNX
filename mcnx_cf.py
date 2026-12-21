@@ -52,11 +52,6 @@ def _api_key():
     return ""
 
 
-def using_official():
-    """True se a API oficial esta configurada (MCNX_CF_API_KEY nao vazia)."""
-    return bool(_api_key())
-
-
 def api(path):
     """GET na API do CurseForge (oficial com chave; senao espelho publico api.curse.tools)."""
     if not isinstance(path, str) or not path.startswith("/"):
@@ -350,18 +345,6 @@ def verify_file(file_info, raw_bytes):
     except Exception:
         raise VerificationError("arquivo nao e um zip/jar valido")
     return actual
-
-
-def get_mod(mod_id):
-    """GET /mods/{id} -> dict do Mod."""
-    mid = int(mod_id)
-    if mid <= 0:
-        raise ValueError("mod_id invalido")
-    data = api("/mods/%d" % mid)
-    mod = data.get("data") if isinstance(data, dict) else None
-    if not isinstance(mod, dict):
-        raise RuntimeError("resposta invalida do CurseForge")
-    return mod
 
 
 def search_mods(query, game_version=None, limit=12, allow_pre=None):

@@ -111,21 +111,6 @@ def jar_metadata(path):
         return None
 
 
-def _dep_matches(dep, installed):
-    """Um item de 'breaks'/'depends' casa com o mod instalado?"""
-    mod_id = (dep.get("id") or "").lower()
-    if mod_id not in installed:
-        return None
-    meta = installed[mod_id]
-    current = meta.get("version") or ""
-    spec = dep.get("versions") or ""
-    if not spec:
-        return None
-    if _version_satisfies(current, spec):
-        return (mod_id, meta.get("name") or mod_id, current, spec)
-    return None
-
-
 def _extract_number(version):
     v = (version or "").strip()
     # prefixos do Sodium/Extras: "mc26.3-0.9.2-fabric" -> "0.9.2"
@@ -285,27 +270,6 @@ def newest_version(slug, game_version, loader="fabric", filter_game_version=True
     if not versions:
         return None
     return sorted(versions, key=lambda v: v.get("date_published") or "", reverse=True)[0]
-
-
-# Mods que se integram profundamente na API do Sodium: atualizar o Sodium alem da
-# versao que o Iris suporta quebra o jogo. A referencia e sempre o Iris.
-SODIUM_FAMILY = ["sodium", "sodium-extra", "reeses-sodium-options"]
-
-
-def max_sodium_major(game_version):
-    """Maior versao do Sodium (release) para a qual existe Iris compativel."""
-    # O Iris declara o suporte no texto do changelog; a fonte confiavel e o
-    # campo 'dependencies' das versoes do Sodium, que listam a faixa de Iris.
-    versions = api("/project/sodium/version?game_versions=%s&loaders=%s" % (
-        urllib.parse.quote(json.dumps([game_version])),
-        urllib.parse.quote(json.dumps(["fabric"])),
-    ))
-    for v in sorted(versions, key=lambda x: x.get("date_published") or "", reverse=True):
-        note = (v.get("changelog") or "").lower()
-        m = re.search(r"requires iris\s*>=?\s*([\d.]+)", note)
-        if m:
-            return v["version_number"], m.group(1)
-    return None, None
 
 
 def primary_file(version):
@@ -769,73 +733,6 @@ def cmd_update(args):
     return 0
 
 
-def _rollback(manifest, game_dir, game_version):
-    """Resolve conflitos escolhendo a maior combinacao compativel de cada familia."""
-    installed = installed_metadata(game_dir)
-    iris_versions = api("/project/iris/version?game_versions=%s&loaders=%s" % (
-        urllib.parse.quote(json.dumps([game_version])),
-        urllib.parse.quote(json.dumps(["fabric"])),
-    ))
-    iris_ver = sorted([v for v in iris_versions if v.get("version_type") == "release"],
-                      key=lambda v: v.get("date_published") or "", reverse=True)
-    iris_num = iris_ver[0]["version_number"] if iris_ver else "?"
-
-    all_sod = sorted([v for v in api("/project/sodium/version?game_versions=%s&loaders=%s" % (
-        urllib.parse.quote(json.dumps([game_version])),
-        urllib.parse.quote(json.dumps(["fabric"])),
-    )) if v.get("version_type") == "release"],
-        key=lambda x: x.get("date_published") or "", reverse=True)
-
-    chosen_sod = None
-    picked = {}
-    for v in all_sod:
-        num = v["version_number"]
-        breaks_iris = any(
-            (dep.get("id") or "").lower() == "iris" and _version_satisfies(iris_num, dep.get("versions"))
-            for dep in _normalize_deps((_meta_from_version(v) or {}).get("breaks"))
-        )
-        if breaks_iris:
-            continue
-        # para cada mod dependente, escolhe o release mais novo que aceite este Sodium
-        ok = True
-        local = {}
-        for slug in ("sodium-extra", "reeses-sodium-options"):
-            if slug not in manifest:
-                continue
-            found = None
-            for cand in api("/project/%s/version?game_versions=%s&loaders=%s" % (
-                    slug, urllib.parse.quote(json.dumps([game_version])),
-                    urllib.parse.quote(json.dumps(["fabric"])))):
-                if cand.get("version_type") != "release":
-                    continue
-                spec = None
-                for dep in _normalize_deps((_meta_from_version(cand) or {}).get("depends")):
-                    if (dep.get("id") or "").lower() == "sodium":
-                        spec = dep.get("versions")
-                if spec is None or _version_satisfies(num, spec):
-                    found = cand
-                    break
-            if not found:
-                ok = False
-                break
-            local[slug] = found
-        if ok:
-            chosen_sod = v
-            picked = local
-            break
-
-    if not chosen_sod:
-        mcnx.log("  nenhuma combinacao Sodium + extras compativel com Iris %s" % iris_num)
-        return False
-
-    mcnx.log("  Sodium -> %s (ultimo release aceito por Iris %s)"
-             % (chosen_sod["version_number"], iris_num))
-    _force_install("sodium", chosen_sod, game_dir, manifest)
-    for slug, version in picked.items():
-        _force_install(slug, version, game_dir, manifest)
-    return True
-
-
 def _meta_from_version(version):
     f = primary_file(version)
     if not f:
@@ -847,24 +744,6 @@ def _meta_from_version(version):
         return None
 
 
-def jar_metadata_path(version):
-    """Le o fabric.mod.json de uma versao sem gravar no disco (dependencias)."""
-    f = primary_file(version)
-    if not f:
-        return None
-    try:
-        raw = mcnx.http(f["url"], headers=UA, as_json=False, timeout=180)
-        meta = _meta_from_bytes(raw) or {}
-        dep = None
-        for d in _normalize_deps(meta.get("depends")):
-            if (d.get("id") or "").lower() == "sodium":
-                dep = d.get("versions")
-        meta["sodium_dep"] = dep
-        return meta
-    except Exception:
-        return None
-
-
 def _meta_from_bytes(raw):
     import io
     try:
@@ -872,27 +751,6 @@ def _meta_from_bytes(raw):
             return json.loads(zf.read("fabric.mod.json").decode("utf-8"))
     except Exception:
         return None
-
-
-def _force_install(slug, version, game_dir, manifest):
-    file_info = primary_file(version)
-    if not file_info:
-        return False
-    project = api("/project/" + slug)
-    dest = mcnx.ensure_dir(Path(game_dir) / "mods") / file_info["filename"]
-    mcnx.log("  %-24s %s" % (slug, version["version_number"]))
-    digest = None
-    if dest.exists():
-        digest = sha512_of(dest)
-    else:
-        raw = mcnx.http(file_info["url"], headers=UA, as_json=False, timeout=300)
-        digest = verify_file(file_info, raw)
-        dest.write_bytes(raw)
-    old = manifest.get(slug, {}).get("file")
-    if old and old != file_info["filename"]:
-        (Path(game_dir) / "mods" / old).unlink(missing_ok=True)
-    _record(manifest, slug, version, file_info, project, digest)
-    return True
 
 
 def cmd_doctor(args):

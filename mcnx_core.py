@@ -148,12 +148,18 @@ def load_settings():
                 mem = int(data.get("memory_gb") or 2)
             except Exception:
                 mem = 2
-            mem = max(2, min(int(_total_ram_gb()), mem))
+            ram = int(_total_ram_gb())
+            mem = max(2, min(ram, mem))
+            if "low_end_mode" in data:
+                low_end_mode = data.get("low_end_mode") is True
+            else:
+                low_end_mode = ram <= 4 or (os.cpu_count() or 4) <= 2
             jvm_prof = str(data.get("jvm_profile") or "auto").lower()
             if jvm_prof not in ("auto", "zgc", "g1gc", "none"):
                 jvm_prof = "auto"
             last_ver = str(data.get("last_version") or "").strip()
-            if last_ver and not VERSION_RE.match(last_ver):
+            if last_ver and (len(last_ver) > 48 or not (
+                    VERSION_RE.match(last_ver) or re.match(r"^bedrock-\d+(?:\.\d+){1,3}$", last_ver))):
                 last_ver = ""
             res_val = str(data.get("resolution") or "default").lower()
             if res_val not in ("default", "1280x720", "1920x1080", "2560x1440"):
@@ -180,6 +186,7 @@ def load_settings():
                 "theme_preset": theme_preset,
                 "custom_themes": custom_themes,
                 "reduced_motion": data.get("reduced_motion", False) is True,
+                "low_end_mode": low_end_mode,
             }
         return _settings_cache
 
@@ -296,13 +303,7 @@ def _is_symlink_or_reparse(path):
 def _is_within(path, root):
     """Resolve os dois caminhos e confere se `path` esta dentro de `root`."""
     try:
-        p = Path(path).resolve()
-        r = Path(root).resolve()
-        try:
-            return p.is_relative_to(r)
-        except AttributeError:
-            pp, rp = p.parts, r.parts
-            return len(pp) >= len(rp) and pp[:len(rp)] == rp
+        return Path(path).resolve().is_relative_to(Path(root).resolve())
     except Exception:
         return False
 
@@ -430,15 +431,6 @@ def _scan_jar_or_raise(raw_or_path, filename, log, context_label):
     if risk == "medium":
         log("AVISO DE SEGURANCA (%s): %s" % (label, summary))
     return res
-
-
-def _security_short_reason(blocked_exc):
-    codes = [str(f.get("code") or "") for f in (getattr(blocked_exc, "findings", None) or [])
-             if f.get("severity") == "high"]
-    first = codes[0] if codes else ""
-    if first and len("risco alto: ") + len(first) <= 24:
-        return "risco alto: %s" % first
-    return "risco alto"
 
 
 # --------------------------------------------------------------------------- #

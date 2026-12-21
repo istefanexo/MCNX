@@ -148,8 +148,6 @@ _KEYWORD_RE = re.compile(
     re.IGNORECASE,
 )
 
-_CLASSLOADER_URL_RE = re.compile(r"urlclassloader", re.IGNORECASE)
-_CLASSLOADER_DEFINE_RE = re.compile(r"defineclass", re.IGNORECASE)
 _BASE64_RE = re.compile(r"base64\s*\.\s*getdecoder", re.IGNORECASE)
 
 _NESTED_RE = re.compile(r"^meta-inf/(?:jars|jarjar)/.*\.jar$", re.IGNORECASE)
@@ -163,7 +161,7 @@ _SHELL_C = [(code, re.compile(rx, re.IGNORECASE)) for code, rx in _SHELL]
 _PERSIST_HIGH_C = [(code, re.compile(rx, re.IGNORECASE)) for code, rx in _PERSIST_HIGH]
 
 
-class _State(object):
+class _State:
     """Acumula achados e sinais (inclusive de jars aninhados) de um scan."""
 
     def __init__(self):
@@ -189,9 +187,6 @@ class _State(object):
         self._per_code[(severity, code)] = n + 1
         self._seen.add(key)
         self.findings.append({"severity": severity, "code": code, "detail": detail})
-
-    def has_code(self, code):
-        return any(f["code"] == code for f in self.findings)
 
 
 def _entry_name_findings(name, prefix, add):

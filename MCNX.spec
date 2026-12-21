@@ -9,7 +9,10 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, co
 ROOT = os.path.abspath(SPECPATH)
 
 datas = [
-    (os.path.join(ROOT, 'web'), 'web'),
+    (os.path.join(ROOT, 'web', 'index.html'), 'web'),
+    (os.path.join(ROOT, 'web', 'app.js'), 'web'),
+    (os.path.join(ROOT, 'web', 'style.css'), 'web'),
+    (os.path.join(ROOT, 'web', 'theme.js'), 'web'),
     (os.path.join(ROOT, 'mcnx.ico'), '.'),
     (os.path.join(ROOT, 'mcnx_header.png'), '.'),
     (os.path.join(ROOT, 'LICENSE'), '.'),
@@ -25,7 +28,7 @@ binaries += collect_dynamic_libs('pythonnet')
 
 hiddenimports = [
     'mcnx_api', 'mcnx_core', 'mcnx', 'mcnx_mods', 'mcnx_cf', 'mcnx_scan',
-    'mcnx_skin', 'mcnx_ui_kit', 'mcnx_v3',
+    'mcnx_skin', 'mcnx_ui_kit', 'mcnx_v3', 'mcnx_bedrock',
     'webview.platforms.winforms', 'webview.platforms.edgechromium',
     'clr', 'pythonnet', 'clr_loader', 'cffi', 'bottle', 'proxy_tools',
 ]

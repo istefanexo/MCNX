@@ -4,7 +4,7 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-0A84FF.svg)](LICENSE)
 [![CI](https://github.com/istefanexo/MCNX/actions/workflows/ci.yml/badge.svg)](https://github.com/istefanexo/MCNX/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Version-1.0.0-30D158.svg)](https://github.com/istefanexo/MCNX/releases/latest)
+[![Release](https://img.shields.io/badge/Version-1.0.1-30D158.svg)](https://github.com/istefanexo/MCNX/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11-1d1d22.svg)](#requirements--building)
 [![Open Source](https://img.shields.io/badge/Open_Source-100%25-FF5C93.svg)](#open-source-license--attribution)
 
@@ -49,8 +49,16 @@ The official Minecraft launcher became **slow and bloated**:
 - **Clean Native Desktop UI (Edge WebView2):** crisp resizable window (`860×560`, native Windows 11 DWM rounded corners & shadows) with smooth rendering and zero visual noise.
 - **Themes & Customizer:** **Dark / Light** mode with live Windows DWM border sync, **3 built-in styled themes** (*Sakura Anime*, *Tech Armor*, *Craft Emerald*) alongside *MCNX Default*, plus a **Custom Theme Creator** with live preview.
 - **Accessibility & Languages:** simple **Reduce animations** toggle (on/off), keyboard shortcuts (`Ctrl+K`, `Ctrl+F`, `Ctrl+L`, `Ctrl+,`), and full **English** & **Portuguese (BR)** localization.
+- **What's New & Light Mode:** a **What's New** button in the sidebar (with a `!` badge for new updates) that opens a simple changelog, plus a **Light mode** toggle in Settings (auto-suggested on 4 GB / 2-core PCs) that turns off blur, shadows and animations for slower computers.
 - **Player Skin Manager:** front & back 2D preview (Classic or Slim), live account avatar in the sidebar, and direct upload to your Microsoft account.
 - **Microsoft Account (Multi-Account) & Offline Mode:** official device-code login, quick switching between multiple saved accounts, and Offline mode for singleplayer.
+
+### Minecraft: Bedrock Edition (Vanilla)
+- **Automatic Detection (Microsoft Store / Xbox app):** if Minecraft for Windows (Bedrock, `Microsoft.MinecraftUWP`) is installed on your PC, MCNX detects it automatically and shows a dedicated **Bedrock** tab in the sidebar (e.g. **"Bedrock 1.26.71"**), separate from Java versions.
+- **1-Click Launch:** opening the **Bedrock** tab and clicking **Play Bedrock** opens the installed game directly through the Windows shell (`shell:AppsFolder`).
+- **Vanilla Only:** Bedrock runs **Vanilla only** — Bedrock mods/addons are not managed by MCNX, and Java content tools (Mods, Shaders, Resource Packs, Worlds, and Explore install) stay on the Java side. The Bedrock installation is managed by Windows/Xbox and is never modified or deleted by MCNX.
+- **No MCNX Login Needed:** launching Bedrock does not require a Microsoft login in MCNX — the game uses your own Xbox account.
+- **Requirement:** Minecraft: Bedrock Edition must already be installed on the PC.
 
 ---
 
@@ -69,8 +77,8 @@ Download from **[GitHub Releases](https://github.com/istefanexo/MCNX/releases/la
 
 | Package | Best For | How to Use |
 |---|---|---|
-| **`MCNX-Setup-1.0.0.exe`** | Standard Windows install | Classic setup wizard (*Next → License → Install folder → Shortcuts → Install*) with official Windows uninstaller (no admin required by default). |
-| **`MCNX-Portable-1.0.0.zip`** | USB drive or standalone folder | Extract anywhere and run `MCNX.exe`. With `mcnx-portable.flag` next to the executable, all data stays inside `./MCNX-Data/`. |
+| **`MCNX-Setup-1.0.1.exe`** | Standard Windows install | Classic setup wizard (*Next → License → Install folder → Shortcuts → Install*) with official Windows uninstaller (no admin required by default). |
+| **`MCNX-Portable-1.0.1.zip`** | USB drive or standalone folder | Extract anywhere and run `MCNX.exe`. With `mcnx-portable.flag` next to the executable, all data stays inside `./MCNX-Data/`. |
 | **`SHA256SUMS.txt`** | Integrity verification | Official SHA-256 checksums for all release downloads. |
 
 ---
@@ -91,6 +99,7 @@ MCNX.exe  (PyInstaller, onefile/windowed, ~10.7 MB)
     ├── mcnx_cf.py    CurseForge search, SHA-1/MD5 verification & dependency resolution
     ├── mcnx_scan.py  local heuristic jar security scanner
     ├── mcnx_skin.py  skin PNG parser, front/back 2D preview, avatar & official upload
+    ├── mcnx_bedrock.py Bedrock Edition detection (Microsoft Store/Xbox) & 1-click shell launch
     └── mcnx_ui_kit.py Windows 11 DWM chrome (HWND) & automatic crash diagnosis
 ```
 
@@ -99,6 +108,7 @@ MCNX.exe  (PyInstaller, onefile/windowed, ~10.7 MB)
 ## Requirements & Building
 
 - **To use:** Windows 10/11 (Edge WebView2 built in) and a Microsoft account with Minecraft: Java Edition (or Offline mode).
+- **To use Minecraft: Bedrock Edition (Vanilla):** have Minecraft: Bedrock Edition installed on the PC (Microsoft Store / Xbox app). No MCNX Microsoft login is needed — the game uses your Xbox account.
 - **Run from source (Python 3.10+):**
   ```powershell
   pip install -r requirements.txt
@@ -108,7 +118,7 @@ MCNX.exe  (PyInstaller, onefile/windowed, ~10.7 MB)
   ```powershell
   python -m unittest discover -s tests -v
   ```
-- **Build full release (`MCNX-Setup-1.0.0.exe` + `MCNX-Portable-1.0.0.zip` + `SHA256SUMS.txt`):**
+- **Build full release (`MCNX-Setup-1.0.1.exe` + `MCNX-Portable-1.0.1.zip` + `SHA256SUMS.txt`):**
   ```powershell
   .\installer\build_release.ps1
   ```

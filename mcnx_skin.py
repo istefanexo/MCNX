@@ -12,7 +12,6 @@ import os
 import struct
 import time
 import zlib
-from pathlib import Path
 
 import mcnx
 
@@ -58,7 +57,6 @@ def _decode_png_rgba(raw):
     plte = None
     trns = None
     idat = []
-    seen_iend = False
     while pos + 8 <= len(raw):
         length, ctype = struct.unpack(">I4s", raw[pos : pos + 8])
         pos += 8
@@ -79,7 +77,6 @@ def _decode_png_rgba(raw):
         elif ctype == b"IDAT":
             idat.append(data)
         elif ctype == b"IEND":
-            seen_iend = True
             break
     if not width or not height or not idat:
         raise SkinError("format", "PNG incompleto")
@@ -181,7 +178,7 @@ def _decode_png_rgba(raw):
     return width, height, rgba_rows
 
 
-class Skin(object):
+class Skin:
     """Textura normalizada em 64x64 RGBA (pix) para a previa 2D."""
 
     def __init__(self, pix64, width=64, height=64, legacy=False):

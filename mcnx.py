@@ -48,7 +48,7 @@ from pathlib import Path
 
 APP_NAME = "MCNX"
 LAUNCHER_BRAND = "MCNX"
-LAUNCHER_VERSION = "1.0.0"
+LAUNCHER_VERSION = "1.0.1"
 
 # Client ID publico do Prism Launcher (usado para o fluxo de device code).
 MSA_CLIENT_ID = "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"
@@ -82,7 +82,6 @@ ACCOUNT_FILE = HOME / "account.json"
 ACCOUNTS_FILE = HOME / "accounts.json"
 AUTH_PENDING = HOME / "auth-pending.json"
 PROFILES_FILE = MC_DIR / "mcnx_profiles.json"
-IPV4 = r"^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?"
 
 
 # --------------------------------------------------------------------------- #
@@ -474,34 +473,6 @@ def _response_url(resp, default=""):
     if not url:
         url = getattr(resp, "url", "") or default
     return url
-
-
-def _read_limited(resp, max_bytes, label=""):
-    headers = getattr(resp, "headers", None)
-    if headers is not None:
-        try:
-            declared = headers.get("Content-Length")
-        except Exception:
-            declared = None
-        if declared:
-            try:
-                if int(declared) > max_bytes:
-                    raise RuntimeError("Resposta excede o limite de %d bytes%s"
-                                       % (max_bytes, (" em " + label) if label else ""))
-            except (TypeError, ValueError):
-                pass
-    chunks = []
-    total = 0
-    while True:
-        chunk = resp.read(65536)
-        if not chunk:
-            break
-        total += len(chunk)
-        if total > max_bytes:
-            raise RuntimeError("Resposta excede o limite de %d bytes%s"
-                               % (max_bytes, (" em " + label) if label else ""))
-        chunks.append(chunk)
-    return b"".join(chunks)
 
 
 def http(url, data=None, headers=None, method=None, timeout=60, as_json=True, retries=3,
@@ -922,7 +893,7 @@ def maven_base_url(url):
 # --------------------------------------------------------------------------- #
 # build do comando
 # --------------------------------------------------------------------------- #
-class LaunchPlan(object):
+class LaunchPlan:
     def __init__(self):
         self.java = None
         self.jvm_args = []
@@ -1409,12 +1380,6 @@ def build_plan(mc_dir, version_id, account=None, options=None):
                 "is_quick_play_multiplayer": bool(qp_server),
                 "is_quick_play_realms": False}
 
-    client_jar_id = version_id
-    for entry in chain:
-        if (entry.get("downloads") or {}).get("client") or entry.get("jar"):
-            client_jar_id = entry.get("jar") or entry.get("id") or version_id
-            break
-
     classpath_paths, native_jars = build_classpath(
         mc_dir, chain, version_id, quiet=options.get("quiet"), progress_cb=options.get("progress_cb")
     )
@@ -1446,7 +1411,6 @@ def build_plan(mc_dir, version_id, account=None, options=None):
         account["uuid"] = hashlib.md5(("OfflinePlayer:" + account.get("name", "Player")).encode()).hexdigest()
 
     classpath = os.pathsep.join(str(p) for p in classpath_paths)
-    stats = os.stat(str(mc_dir)) if Path(mc_dir).exists() else None
     user_props = "{}"
     quick_play_path = Path(DATA_DIR) / "quickplay" / (version_id + ".json")
     ensure_dir(quick_play_path.parent)

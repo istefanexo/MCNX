@@ -28,10 +28,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import mcnx
+import mcnx_bedrock
 import mcnx_core
 import mcnx_mods
 import mcnx_cf
-import mcnx_scan
 import mcnx_skin
 import mcnx_ui_kit
 import mcnx_v3
@@ -55,10 +55,9 @@ ALLOWED_EXTERNAL_HOSTS = (
 def _javaw_running():
     """Verifica se javaw.exe esta rodando sem abrir janela de CMD."""
     try:
-        no_win = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
         out = subprocess.run(
             ["tasklist", "/FI", "IMAGENAME eq javaw.exe", "/NH"],
-            capture_output=True, text=True, timeout=15, creationflags=no_win,
+            capture_output=True, text=True, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW,
         )
         if getattr(out, "returncode", 0) not in (0, None):
             return True
@@ -150,6 +149,7 @@ class McnxApi:
         self._busy = False
         self._offline = False
         self._entries = []
+        self._bedrock_profile = None
         self._selected_base = ""
         self._login_cancel = None
         self._login_gen = 0
@@ -238,12 +238,43 @@ class McnxApi:
     # ------------------------------------------------------------------ #
     # Bootstrap & Versoes
     # ------------------------------------------------------------------ #
+    def _detect_bedrock(self, force=False, allow_powershell=True):
+        try:
+            if force or not allow_powershell:
+                self._bedrock_profile = mcnx_bedrock.detect(force=force, allow_powershell=allow_powershell)
+            else:
+                self._bedrock_profile = mcnx_bedrock.detect()
+        except Exception:
+            self._bedrock_profile = None
+        return self._bedrock_profile
+
+    def _bedrock_entry(self):
+        bent = mcnx_bedrock.make_entry(self._bedrock_profile) if self._bedrock_profile else None
+        return dict(bent) if bent else None
+
+    def _is_bedrock(self, base):
+        return mcnx_bedrock.is_bedrock_base(base)
+
+    def _bedrock_msg(self, key="content"):
+        pt = (mcnx_core.load_settings().get("lang") or "pt") == "pt"
+        msgs = {
+            "content": ("O Minecraft Bedrock roda só em modo Vanilla por aqui — mods/addons do Bedrock não são gerenciados.",
+                        "Minecraft Bedrock runs Vanilla-only here — Bedrock mods/addons are not managed."),
+            "delete": ("A versão Bedrock é gerenciada pelo Windows/Xbox e não pode ser excluída por aqui.",
+                       "The Bedrock installation is managed by Windows/Xbox and cannot be deleted here."),
+            "not_found": ("Minecraft Bedrock não encontrado neste PC.",
+                          "Minecraft Bedrock was not found on this PC."),
+        }
+        pair = msgs.get(key) or msgs["content"]
+        return pair[0] if pt else pair[1]
+
     def _build_entries_local(self):
         cached = mcnx_core._read_versions_cache()
         if cached:
             entries = mcnx_core.build_entries(manifest_ids=cached)
         else:
             entries = mcnx_core.build_entries(include_manifest=False)
+        self._detect_bedrock(allow_powershell=False)  # bootstrap rapido: PowerShell so em background/refresh
         self._entries = entries
         installed_bases = {e["base"] for e in entries if e["installed"]}
         raiz = mcnx_core.detect_root_version(installed_bases)
@@ -262,16 +293,25 @@ class McnxApi:
         st_mods = mcnx_core.load_state()
         cur_root = st_mods.get("current") or ""
         root_n = len(mcnx_core.root_jars())
+        archive_counts = {}
+        try:
+            if ARCHIVE_ROOT.is_dir() and not mcnx_core._is_symlink_or_reparse(ARCHIVE_ROOT):
+                for d in ARCHIVE_ROOT.iterdir():
+                    if d.is_dir() and not mcnx_core._is_symlink_or_reparse(d):
+                        archive_counts[d.name] = len(mcnx_core.archive_jars(d.name))
+        except Exception:
+            pass
         out = []
         for e in entries:
             base = e["base"]
-            n_mods = root_n if cur_root == base else len(mcnx_core.archive_jars(base))
-            v_jar = (MC_DIR / "versions" / base / (base + ".jar")).exists()
+            installed = bool(e["installed"])
+            n_mods = root_n if cur_root == base else archive_counts.get(base, 0)
+            v_jar = (MC_DIR / "versions" / base / (base + ".jar")).exists() if installed else False
             out.append({
                 "base": base,
                 "launch_id": e["launch_id"],
                 "kind": e["kind"],
-                "installed": bool(e["installed"]),
+                "installed": installed,
                 "vanilla_ready": bool(v_jar),
                 "mod_count": n_mods,
             })
@@ -280,38 +320,64 @@ class McnxApi:
     def get_bootstrap(self):
         st = dict(mcnx_core.load_settings())
         entries = self._enrich_entries(self._build_entries_local())
-        acc = _account_snapshot()
-        worlds = mcnx_v3.list_worlds(MC_DIR)[:6]
-        servers = mcnx_v3.list_servers(MC_DIR)[:6]
         # Dispara atualizacao silenciosa do manifesto e avatar da conta em background
         threading.Thread(target=self._bg_manifest, daemon=True).start()
         threading.Thread(target=self._bg_sync_avatar, daemon=True).start()
         self._log("MCNX pronto. %d versões listadas." % len(entries))
         return {
-            "app_version": getattr(mcnx, "LAUNCHER_VERSION", "1.0.0"),
+            "app_version": getattr(mcnx, "LAUNCHER_VERSION", "1.0.1"),
             "portable": bool(getattr(mcnx, "IS_PORTABLE", False)),
             "settings": st,
             "max_ram_gb": int(mcnx_core._total_ram_gb()),
             "offline": bool(self._offline),
-            "account": acc,
-            "avatar_b64": _avatar_b64(size=28),
             "logo_b64": _read_b64_asset("mcnx_header.png"),
             "entries": entries,
+            "bedrock": self._bedrock_entry(),
             "selected_base": self._selected_base,
-            "quick_worlds": [{"folder": w["folder"], "name": w["name"], "date": w["date"], "size": w["size_text"]} for w in worlds],
-            "quick_servers": servers,
             "logs": list(self._logs),
+        }
+
+    def get_bootstrap_extra(self):
+        return {
+            "account": _account_snapshot(),
+            "avatar_b64": _avatar_b64(size=28),
+            "quick_worlds": [{"folder": w["folder"], "name": w["name"], "date": w["date"], "size": w["size_text"]} for w in mcnx_v3.list_worlds(MC_DIR, limit=6)],
+            "quick_servers": mcnx_v3.list_servers(MC_DIR)[:6],
         }
 
     def _bg_manifest(self):
         try:
+            before = mcnx_core._read_versions_cache()
             ids = mcnx_core._fetch_manifest_ids()
-            if ids:
+            if ids and ids != before:
                 entries = mcnx_core.build_entries(manifest_ids=ids)
                 self._entries = entries
-                self._emit("manifest_updated", {"entries": self._enrich_entries(entries)})
+                bases = {e["base"] for e in entries}
+                if self._selected_base not in bases:
+                    st = mcnx_core.load_settings()
+                    last_v = st.get("last_version") or ""
+                    installed_bases = {e["base"] for e in entries if e["installed"]}
+                    raiz = mcnx_core.detect_root_version(installed_bases)
+                    if last_v in bases:
+                        self._selected_base = last_v
+                    elif raiz in installed_bases:
+                        self._selected_base = raiz
+                    elif entries:
+                        self._selected_base = entries[0]["base"]
+                    else:
+                        self._selected_base = ""
+                self._emit("manifest_updated", {
+                    "entries": self._enrich_entries(entries),
+                    "selected_base": self._selected_base,
+                    "bedrock": self._bedrock_entry(),
+                })
         except Exception:
             pass
+
+    def detect_bedrock(self):
+        """Re-detecta o Minecraft Bedrock (ignora o cache) para a aba Bedrock."""
+        self._detect_bedrock(force=True)
+        return {"entry": self._bedrock_entry()}
 
     def _bg_sync_avatar(self):
         if self._offline:
@@ -355,7 +421,7 @@ class McnxApi:
             st["lang"] = value
         elif key == "memory_gb":
             st["memory_gb"] = max(2, min(int(mcnx_core._total_ram_gb()), int(value)))
-        elif key in ("close_on_launch", "allow_pre", "vanilla_mode", "fullscreen", "reduced_motion"):
+        elif key in ("close_on_launch", "allow_pre", "vanilla_mode", "fullscreen", "reduced_motion", "low_end_mode"):
             st[key] = bool(value)
         elif key == "jvm_profile" and value in ("auto", "zgc", "g1gc", "none"):
             st["jvm_profile"] = value
@@ -525,12 +591,20 @@ class McnxApi:
     def play(self, base, quick_play=None):
         if self._busy:
             return {"ok": False, "error": "busy"}
-        if not mcnx_core._is_safe_version(base):
+        is_bed = self._is_bedrock(base)
+        if not is_bed and not mcnx_core._is_safe_version(base):
             return {"ok": False, "error": "versao invalida"}
-        self._selected_base = base
         st = mcnx_core.load_settings()
-        st["last_version"] = base
-        mcnx_core.save_settings()
+        if is_bed:
+            self._detect_bedrock()  # cache de 60s; pega update/desinstalacao recente
+            if self._bedrock_profile is None:
+                return {"ok": False, "error": self._bedrock_msg("not_found")}
+            base = self._bedrock_profile.get("base") or base
+        else:
+            # Bedrock tem aba propria: nao mexe na versao Java selecionada/last_version.
+            self._selected_base = base
+            st["last_version"] = base
+            mcnx_core.save_settings()
         snap = {
             "offline": bool(self._offline),
             "memory_gb": int(st["memory_gb"]),
@@ -541,12 +615,23 @@ class McnxApi:
             "fullscreen": bool(st.get("fullscreen", False)),
             "resolution": str(st.get("resolution") or "default"),
             "lang": str(st.get("lang") or "pt"),
-            "quick_play": quick_play,
+            "quick_play": None if is_bed else quick_play,
         }
-        self._set_busy(True)
+        with self._lock:
+            if self._busy:
+                return {"ok": False, "error": "busy"}
+            self._busy = True
+        self._emit("busy", {"busy": True})
         self._emit("play_error", None)
         self._progress("indeterminate", 0.0, "Preparando…" if snap["lang"] == "pt" else "Preparing…", stage="version")
-        threading.Thread(target=self._play_worker, args=(base, snap), daemon=True).start()
+        try:
+            if is_bed:
+                threading.Thread(target=self._bedrock_play_worker, args=(self._bedrock_profile, snap), daemon=True).start()
+            else:
+                threading.Thread(target=self._play_worker, args=(base, snap), daemon=True).start()
+        except Exception as exc:
+            self._set_busy(False)
+            return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:160]}
         return {"ok": True}
 
     def _pick_account(self, snap):
@@ -750,13 +835,35 @@ class McnxApi:
         finally:
             self._set_busy(False)
 
+    def _bedrock_play_worker(self, profile, snap):
+        pt = (snap["lang"] == "pt")
+        label = profile.get("label") or "Bedrock"
+        try:
+            self._progress("indeterminate", 0.0,
+                           ("Abrindo %s (Vanilla)…" if pt else "Launching %s (Vanilla)…") % label,
+                           stage="launch")
+            self._log("Bedrock roda em modo Vanilla — mods/addons do Bedrock não são gerenciados." if pt
+                      else "Bedrock runs Vanilla-only — Bedrock mods/addons are not managed.")
+            res = mcnx_bedrock.launch(profile)
+            method = (res or {}).get("method") or "?"
+            self._log("%s iniciado (%s)." % (label, method))
+            self._progress("hidden", 1.0, ("%s aberto!" if pt else "%s opened!") % label,
+                           tone="green", stage="done")
+            # Bedrock: o shell retorna antes do jogo subir; mantem o MCNX aberto para mostrar erro/diagnostico.
+        except Exception as exc:
+            self._log("ERRO (Bedrock): %s" % exc)
+            self._log(traceback.format_exc())
+            self._emit("play_error", {"message": mcnx_core._redact_text(str(exc))[:220]})
+            self._progress("hidden", 0.0, "")
+        finally:
+            self._set_busy(False)
+
     def copy_error(self):
         with self._lock:
             raw = "\n".join(self._logs)
         summary = mcnx_v3.build_support_summary(raw, MC_DIR, redact_fn=mcnx_core._redact_text)
         try:
-            no_win = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-            subprocess.run(["clip"], input=summary.encode("utf-16le"), check=True, creationflags=no_win)
+            subprocess.run(["clip"], input=summary.encode("utf-16le"), check=True, creationflags=subprocess.CREATE_NO_WINDOW)
             return {"ok": True}
         except Exception:
             return {"ok": False, "text": summary}
@@ -765,6 +872,8 @@ class McnxApi:
     # Excluir versao
     # ------------------------------------------------------------------ #
     def delete_version(self, base):
+        if self._is_bedrock(base):
+            return {"ok": False, "error": self._bedrock_msg("delete")}
         if self._busy or not mcnx_core._is_safe_version(base):
             return {"ok": False, "error": "Versão inválida ou operação em andamento."}
         if _javaw_running():
@@ -788,7 +897,7 @@ class McnxApi:
             shutil.rmtree(p, ignore_errors=False)
         self._log("Versão %s excluída (%d pastas)." % (base, len(targets)))
         entries = self._enrich_entries(self._build_entries_local())
-        return {"ok": True, "entries": entries}
+        return {"ok": True, "entries": entries, "selected_base": self._selected_base, "bedrock": self._bedrock_entry()}
 
     # ------------------------------------------------------------------ #
     # Conteudo: Mods, Shaders, Texturas, Mundos & Backups
@@ -848,6 +957,8 @@ class McnxApi:
         return sorted(by_key.values(), key=lambda x: x["display"].lower())
 
     def list_content(self, base):
+        if self._is_bedrock(base):
+            return {"mods": [], "shaders": [], "packs": [], "worlds": [], "servers": []}
         mods = self._collect_mods(base)
         shaders = [
             {"name": s["name"], "display": s["display"], "enabled": s["enabled"], "size": s["size_text"]}
@@ -865,6 +976,8 @@ class McnxApi:
         return {"mods": mods, "shaders": shaders, "packs": packs, "worlds": worlds, "servers": servers}
 
     def toggle_mod(self, base, base_jar, enabled):
+        if self._is_bedrock(base):
+            return {"ok": False, "error": self._bedrock_msg("content")}
         if _javaw_running():
             return {"ok": False, "error": "Feche o Minecraft antes de alterar mods."}
         mods = self._collect_mods(base)
@@ -890,6 +1003,8 @@ class McnxApi:
         return {"ok": True, "enabled": bool(enabled)}
 
     def toggle_all_mods(self, base, enabled):
+        if self._is_bedrock(base):
+            return {"ok": False, "error": self._bedrock_msg("content")}
         if _javaw_running():
             return {"ok": False, "error": "Feche o Minecraft antes de alterar mods."}
         mods = self._collect_mods(base)
@@ -914,6 +1029,8 @@ class McnxApi:
         return {"ok": True, "count": n, "mods": self._collect_mods(base)}
 
     def remove_mod(self, base, base_jar):
+        if self._is_bedrock(base):
+            return {"ok": False, "error": self._bedrock_msg("content")}
         if _javaw_running():
             return {"ok": False, "error": "Feche o Minecraft antes de remover mods."}
         mods = self._collect_mods(base)
@@ -934,6 +1051,8 @@ class McnxApi:
         return {"ok": True, "mods": self._collect_mods(base)}
 
     def check_and_apply_updates(self, base):
+        if self._is_bedrock(base):
+            return {"ok": False, "error": self._bedrock_msg("content")}
         if self._busy:
             return {"ok": False, "error": "Operação em andamento."}
         mods = [m for m in self._collect_mods(base) if m["enabled"] and m["paths"]]
@@ -961,6 +1080,8 @@ class McnxApi:
             return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:180]}
 
     def export_mrpack(self, base):
+        if self._is_bedrock(base):
+            return {"ok": False, "error": self._bedrock_msg("content")}
         if self._window is None:
             return {"ok": False}
         import webview
@@ -1005,6 +1126,8 @@ class McnxApi:
             return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:180]}
 
     def open_folder(self, kind, base=None):
+        if base and self._is_bedrock(base):
+            return False
         if kind == "backups":
             mcnx.ensure_dir(mcnx_v3.BACKUPS_DIR)
             os.startfile(str(mcnx_v3.BACKUPS_DIR))
@@ -1025,6 +1148,9 @@ class McnxApi:
     # Instalar arquivos (.jar / .zip / .mrpack) via dialogo ou Drag & Drop
     # ------------------------------------------------------------------ #
     def pick_install_files(self, base):
+        if self._is_bedrock(base):
+            msg = self._bedrock_msg("content")
+            return {"ok": False, "error": msg, "errors": [msg]}
         if self._window is None:
             return {"ok": False}
         import webview
@@ -1038,6 +1164,9 @@ class McnxApi:
         return self.install_files(list(files), base)
 
     def install_files(self, paths, base):
+        if self._is_bedrock(base):
+            msg = self._bedrock_msg("content")
+            return {"ok": False, "installed": [], "errors": [msg], "error": msg}
         if self._busy:
             return {"ok": False, "error": "Operação em andamento."}
         paths = [str(p) for p in (paths or []) if str(p).strip()]
@@ -1115,8 +1244,12 @@ class McnxApi:
     # ------------------------------------------------------------------ #
     def search_catalog(self, query, base, source="all", project_type="mod"):
         q = str(query or "").strip()
+        if self._is_bedrock(base):
+            return {"ok": False, "error": self._bedrock_msg("content"), "hits": []}
         if not q:
             return {"ok": True, "hits": []}
+        is_bed = False
+        ver_base = base
         hits = []
         # 1) Modrinth (suporta mod, shader e resourcepack!)
         if source in ("all", "modrinth") or project_type != "mod":
@@ -1124,8 +1257,8 @@ class McnxApi:
                 facets = [["project_type:" + project_type]]
                 if project_type == "mod":
                     facets.append(["categories:fabric"])
-                if base and mcnx_core._is_safe_version(base):
-                    facets.append(["versions:" + base])
+                if ver_base and mcnx_core._is_safe_version(ver_base):
+                    facets.append(["versions:" + ver_base])
                 params = urllib.parse.urlencode({
                     "query": q, "limit": "14", "facets": json.dumps(facets),
                 })
@@ -1148,7 +1281,8 @@ class McnxApi:
         # 2) CurseForge (para mods)
         if project_type == "mod" and source in ("all", "curseforge") and mcnx_cf is not None:
             try:
-                cf_hits = mcnx_cf.search_mods(q, game_version=base, limit=10)
+                # Bedrock: sem filtro de versao Java (game_version="" e rejeitado por mcnx_cf)
+                cf_hits = mcnx_cf.search_mods(q, game_version=(None if is_bed else base), limit=10)
                 seen_titles = {h["title"].lower() for h in hits}
                 for h in cf_hits:
                     t_low = str(h.get("title") or "").lower()
@@ -1172,6 +1306,8 @@ class McnxApi:
         return {"ok": True, "hits": hits[:20]}
 
     def install_catalog_item(self, hit, base):
+        if self._is_bedrock(base):
+            return {"ok": False, "error": self._bedrock_msg("content")}
         if self._busy:
             return {"ok": False, "error": "Operação em andamento."}
         if not isinstance(hit, dict):

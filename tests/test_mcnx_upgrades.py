@@ -3,7 +3,6 @@
 """Suite automatizada de regressao para as melhorias do MCNX Mini."""
 
 import gzip
-import hashlib
 import io
 import os
 import sys

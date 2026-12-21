@@ -19,23 +19,6 @@ from pathlib import Path
 # --------------------------------------------------------------------------- #
 # Windows High-DPI + DWM (cantos arredondados nativos, sombra real, dark mode)
 # --------------------------------------------------------------------------- #
-def enable_dpi_awareness():
-    """Ativa DPI_AWARENESS_CONTEXT_UNAWARE_GDISCALED (-5) no Windows 10 1809+/11."""
-    if sys.platform != "win32":
-        return False
-    try:
-        import ctypes
-        user32 = ctypes.windll.user32
-        if hasattr(user32, "SetProcessDpiAwarenessContext"):
-            user32.SetProcessDpiAwarenessContext.argtypes = [ctypes.c_void_p]
-            user32.SetProcessDpiAwarenessContext.restype = ctypes.c_bool
-            if user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-5)):
-                return True
-    except Exception:
-        pass
-    return False
-
-
 def _hex_to_colorref(hex_color):
     """Converte '#RRGGBB' para COLORREF (0x00BBGGRR) do Win32."""
     h = str(hex_color or "").lstrip("#")

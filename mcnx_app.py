@@ -16,7 +16,6 @@ import os
 import sys
 from pathlib import Path
 
-__version__ = "1.0.0"
 __author__ = "istefanexo"
 __url__ = "https://github.com/istefanexo/MCNX"
 __license__ = "Apache-2.0"
@@ -30,6 +29,8 @@ import mcnx
 import mcnx_ui_kit
 import mcnx_core
 from mcnx_api import McnxApi, _resource_path
+
+__version__ = getattr(mcnx, "LAUNCHER_VERSION", "1.0.1")
 
 
 def _apply_dwm_to_webview_window(window, dark=True, border_hex=None):
@@ -54,6 +55,34 @@ def _apply_dwm_to_webview_window(window, dark=True, border_hex=None):
     return False
 
 
+def _write_theme_boot(index_path):
+    """Grava o tema salvo num JS sincrono do <head> para aplicar antes do primeiro paint."""
+    try:
+        st = mcnx_core.load_settings()
+        payload = {
+            "theme_mode": st.get("theme_mode", "dark"),
+            "theme_preset": st.get("theme_preset", "default"),
+            "custom_themes": st.get("custom_themes") or [],
+            "reduced_motion": bool(st.get("reduced_motion")),
+            "low_end_mode": bool(st.get("low_end_mode")),
+        }
+        js = "window.__MCNX_BOOT_SETTINGS = %s;\n" % json.dumps(payload, ensure_ascii=True)
+        out = Path(index_path).parent / "theme-boot.js"
+        if out.is_symlink():
+            return False
+        try:
+            if out.is_file() and out.read_text(encoding="utf-8") == js:
+                return True
+        except Exception:
+            pass
+        tmp = out.with_name(out.name + ".tmp")
+        tmp.write_text(js, encoding="utf-8")
+        os.replace(str(tmp), str(out))
+        return True
+    except Exception:
+        return False
+
+
 def _selftest():
     """Autoteste rapido do executavel MCNX (valida modulos, assets web e pywebview)."""
     info = {"ok": False, "backend": "edgechromium", "has_web": False, "error": ""}
@@ -63,6 +92,9 @@ def _selftest():
         info["has_web"] = idx.is_file()
         if not info["has_web"]:
             raise RuntimeError("web/index.html ausente no pacote")
+        for rel in ("web/app.js", "web/theme.js", "web/style.css"):
+            if not _resource_path(rel).is_file():
+                raise RuntimeError("%s ausente no pacote" % rel)
         api = McnxApi()
         boot = api.get_bootstrap()
         info["entries_count"] = len(boot.get("entries") or [])
@@ -95,6 +127,7 @@ def main():
 
     api = McnxApi()
     index_path = _resource_path("web/index.html")
+    _write_theme_boot(index_path)
     icon_path = _resource_path("mcnx.ico")
 
     # Ajusta tamanho inicial para caber com folga em qualquer monitor (1366x768 ou 1080p+)

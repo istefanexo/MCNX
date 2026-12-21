@@ -7,6 +7,12 @@ dist/
 *.egg-info/
 .pytest_cache/
 
+# Gerado no startup pelo mcnx_app.py (tema inicial)
+web/theme-boot.js
+
+# Evidencias geradas pela verificacao real (screenshots/JSON)
+verificacao/evidencias/
+
 # Compiled binaries & local backups
 *.exe
 *.bak-*

@@ -10,7 +10,7 @@ mcnx_v3.py - Motor modular das funcionalidades v3 do MCNX:
   - Leitura de Mundos (saves/) e Servidores (servers.dat NBT) para Quick Play + Backups .zip
   - Atualizador de mods em lote via Modrinth (/v2/version_files/update, 1 requisicao)
   - Importacao e exportacao de Modpacks (.mrpack padrao oficial Modrinth)
-  - Resumo sanitizado de crash-report e listagem de screenshots
+  - Resumo sanitizado de crash-report e perfis
 
 100% biblioteca padrao Python (zero dependencias extras).
 """
@@ -23,7 +23,6 @@ import json
 import os
 import re
 import struct
-import threading
 import time
 import urllib.parse
 import zipfile
@@ -65,7 +64,6 @@ ALLOWED_MRPACK_HOSTS = (
 )
 MODRINTH_API_V2 = "https://api.modrinth.com/v2"
 MAX_MRPACK_FILE = 128 * 1024 * 1024
-MAX_ZIP_EXTRACT = 256 * 1024 * 1024
 
 
 def _host_allowed(url, hosts):
@@ -81,12 +79,7 @@ def _host_allowed(url, hosts):
 
 def _is_within(path, root):
     try:
-        p = Path(path).resolve()
-        r = Path(root).resolve()
-        try:
-            return p.is_relative_to(r)
-        except AttributeError:
-            return len(p.parts) >= len(r.parts) and p.parts[:len(r.parts)] == r.parts
+        return Path(path).resolve().is_relative_to(Path(root).resolve())
     except Exception:
         return False
 
@@ -431,8 +424,11 @@ def install_zip_pack(src_path, mc_dir, forced_kind=None):
 # --------------------------------------------------------------------------- #
 # 3. Mundos (saves/), Servidores (servers.dat NBT) & Backups .zip
 # --------------------------------------------------------------------------- #
-def list_worlds(mc_dir):
-    """Lista mundos singleplayer em .minecraft/saves/ ordenados pelo mais recente."""
+def list_worlds(mc_dir, limit=None):
+    """Lista mundos singleplayer em .minecraft/saves/ ordenados pelo mais recente.
+
+    limit=N calcula o tamanho apenas dos N primeiros (usado pelo bootstrap/Quick Play).
+    """
     saves = Path(mc_dir) / "saves"
     worlds = []
     if not saves.is_dir() or _is_symlink_or_reparse(saves):
@@ -445,14 +441,6 @@ def list_worlds(mc_dir):
             if not lvl.is_file():
                 continue
             mtime = lvl.stat().st_mtime
-            # Calculo leve de tamanho (ate 2 niveis para nao travar mundos gigantes)
-            total_sz = 0
-            try:
-                for p in d.rglob("*"):
-                    if p.is_file():
-                        total_sz += p.stat().st_size
-            except Exception:
-                pass
             dt = datetime.datetime.fromtimestamp(mtime).strftime("%d/%m/%Y %H:%M")
             worlds.append({
                 "folder": d.name,
@@ -460,11 +448,27 @@ def list_worlds(mc_dir):
                 "path": d,
                 "mtime": mtime,
                 "date": dt,
-                "size_text": format_size(total_sz),
+                "size_text": "",
+                "_dir": d,
             })
     except Exception:
         pass
     worlds.sort(key=lambda x: x["mtime"], reverse=True)
+    if limit is not None:
+        try:
+            worlds = worlds[:max(0, int(limit))]
+        except Exception:
+            pass
+    for w in worlds:
+        total_sz = 0
+        try:
+            for p in w["_dir"].rglob("*"):
+                if p.is_file():
+                    total_sz += p.stat().st_size
+        except Exception:
+            pass
+        w["size_text"] = format_size(total_sz)
+        w.pop("_dir", None)
     return worlds
 
 
@@ -535,7 +539,7 @@ def _read_nbt_servers(raw):
     root_tag = read_u8()
     if root_tag != 10:
         return []
-    _root_name = read_str()
+    read_str()
     root = read_payload(10)
     servers = []
     for item in (root.get("servers") or []):
@@ -868,7 +872,7 @@ def install_mrpack(mrpack_path, dest_mods_dir, log=None, progress_cb=None, scan_
 
 
 # --------------------------------------------------------------------------- #
-# 6. Crash Reports, Screenshots & Perfis
+# 6. Crash Reports & Perfis
 # --------------------------------------------------------------------------- #
 def latest_crash_report(mc_dir, max_age_sec=600):
     cdir = Path(mc_dir) / "crash-reports"
@@ -886,20 +890,6 @@ def latest_crash_report(mc_dir, max_age_sec=600):
     except Exception:
         return None
     return best[1] if best else None
-
-
-def list_screenshots(mc_dir, limit=20):
-    sdir = Path(mc_dir) / "screenshots"
-    if not sdir.is_dir():
-        return []
-    out = []
-    try:
-        files = sorted(sdir.glob("*.png"), key=lambda x: x.stat().st_mtime, reverse=True)
-        for p in files[:limit]:
-            out.append({"name": p.name, "path": p, "size_text": format_size(p.stat().st_size)})
-    except Exception:
-        pass
-    return out
 
 
 def build_support_summary(log_text, mc_dir=None, redact_fn=None):

@@ -1,9 +1,9 @@
-﻿# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-# Builds MCNX.exe, MCNX-Setup-1.0.0.exe, MCNX-Portable-1.0.0.zip, and SHA256SUMS.txt
+# Builds MCNX.exe, MCNX-Setup-1.0.1.exe, MCNX-Portable-1.0.1.zip, and SHA256SUMS.txt
 
 param(
-    [string]$Version = "1.0.0"
+    [string]$Version = "1.0.1"
 )
 
 $ErrorActionPreference = "Stop"
@@ -15,6 +15,12 @@ python -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw "Unit tests failed" }
 
 Write-Host "==> 2. Building MCNX.exe via PyInstaller..."
+# Garante que nenhum theme-boot.js/bak gerado em dev entre no pacote
+$WebJunk = @(
+    (Join-Path $Root "web\theme-boot.js"),
+    (Join-Path $Root "web\theme-boot.js.tmp")
+) + @(Get-ChildItem -LiteralPath (Join-Path $Root "web") -Filter "*.bak-*" -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+foreach ($j in $WebJunk) { if ($j -and (Test-Path -LiteralPath $j)) { Remove-Item -LiteralPath $j -Force } }
 python -m PyInstaller --noconfirm --clean MCNX.spec
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed" }
 
@@ -71,7 +77,7 @@ if ($IsccCandidates.Count -gt 0) {
 }
 
 Write-Host "==> 6. Writing SHA256SUMS.txt..."
-$Artifacts = Get-ChildItem -LiteralPath $ReleaseDir -File | Where-Object { $_.Name -like "MCNX-*" }
+$Artifacts = Get-ChildItem -LiteralPath $ReleaseDir -File | Where-Object { $_.Name -like "MCNX-Portable-*" -or $_.Name -like "MCNX-Setup-*" }
 $Sums = foreach ($a in $Artifacts) {
     $h = (Get-FileHash -LiteralPath $a.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     "$h  $($a.Name)"

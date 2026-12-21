@@ -4,7 +4,7 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-0A84FF.svg)](LICENSE)
 [![CI](https://github.com/istefanexo/MCNX/actions/workflows/ci.yml/badge.svg)](https://github.com/istefanexo/MCNX/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Version-1.0.0-30D158.svg)](https://github.com/istefanexo/MCNX/releases/latest)
+[![Release](https://img.shields.io/badge/Version-1.0.1-30D158.svg)](https://github.com/istefanexo/MCNX/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11-1d1d22.svg)](#requisitos-e-build)
 [![Open Source](https://img.shields.io/badge/Open_Source-100%25-FF5C93.svg)](#código-aberto-licença-e-créditos)
 
@@ -49,8 +49,16 @@ O **MCNX** foi feito para resolver exatamente isso:
 - **Visual nativo e limpo (Edge WebView2):** janela moderna (`860×560`, redimensionável, DWM nativo do Windows 11 com cantos arredondados e sombra real), sem ruído visual.
 - **Temas completos:** alternância **Claro / Escuro** com sincronização de borda DWM, **3 temas padrão estilizados** (*Sakura Anime*, *Armadura Tech* e *Esmeralda Craft*) além do *MCNX Padrão*, e **criador de temas personalizados** com prévia ao vivo.
 - **Acessibilidade & Idiomas:** botão direto de **Reduzir animações** (ativar/desativar), atalhos de teclado (`Ctrl+K`, `Ctrl+F`, `Ctrl+L`, `Ctrl+,`) e suporte completo a **Português (BR)** e **English**.
+- **Novidades & Modo leve:** um botão **Novidades** na barra lateral (com selo `!` quando há novidade) que abre um changelog simples, além do botão de **Modo leve** nas Configurações (sugerido automaticamente em PCs com 4 GB / 2 núcleos) que desliga desfoques, sombras e animações para computadores mais fracos.
 - **Skin do jogador:** prévia 2D de **frente e costas** (Clássico ou Slim), avatar da sua conta na barra lateral e upload direto para a conta Microsoft.
 - **Conta Microsoft (multi-conta) ou Offline:** login oficial por código de dispositivo, troca rápida entre múltiplas contas salvas e modo Offline para singleplayer.
+
+### Minecraft: Bedrock Edition (Vanilla)
+- **Detecção automática (Microsoft Store / Xbox app):** se o Minecraft for Windows (Bedrock, `Microsoft.MinecraftUWP`) estiver instalado no PC, o MCNX detecta sozinho e mostra uma **aba Bedrock** própria na barra lateral (ex.: **"Bedrock 1.26.71"**), separada das versões Java.
+- **Jogar em 1 clique:** na **aba Bedrock**, o botão **Jogar Bedrock** abre o jogo instalado direto pelo shell do Windows (`shell:AppsFolder`).
+- **Somente Vanilla:** o Bedrock roda **somente Vanilla** — mods/addons do Bedrock não são gerenciados pelo MCNX, e os recursos do conteúdo Java (Mods, Shaders, Texturas, Mundos e Explorar instalação) ficam no lado Java. A instalação Bedrock é gerenciada pelo Windows/Xbox e nunca é alterada nem excluída pelo MCNX.
+- **Sem login Microsoft no MCNX:** para abrir o Bedrock não é preciso entrar com conta no MCNX — o jogo usa a sua própria conta Xbox.
+- **Requisito:** ter o Minecraft: Bedrock Edition instalado no PC.
 
 ---
 
@@ -69,8 +77,8 @@ Baixe na aba **[Releases do GitHub](https://github.com/istefanexo/MCNX/releases/
 
 | Pacote | Para quem é | Como usar |
 |---|---|---|
-| **`MCNX-Setup-1.0.0.exe`** | Uso padrão no Windows | Assistente clássico (*Avançar → Licença → Pasta de destino → Atalhos → Instalar*), com desinstalador oficial no Windows (não exige administrador). |
-| **`MCNX-Portable-1.0.0.zip`** | Pendrive ou pasta solta | Extraia onde quiser e abra `MCNX.exe`. Com o arquivo `mcnx-portable.flag` ao lado do executável, todos os dados ficam salvos em `./MCNX-Data/`. |
+| **`MCNX-Setup-1.0.1.exe`** | Uso padrão no Windows | Assistente clássico (*Avançar → Licença → Pasta de destino → Atalhos → Instalar*), com desinstalador oficial no Windows (não exige administrador). |
+| **`MCNX-Portable-1.0.1.zip`** | Pendrive ou pasta solta | Extraia onde quiser e abra `MCNX.exe`. Com o arquivo `mcnx-portable.flag` ao lado do executável, todos os dados ficam salvos em `./MCNX-Data/`. |
 | **`SHA256SUMS.txt`** | Verificação de integridade | Confira o hash SHA-256 oficial dos arquivos baixados. |
 
 ---
@@ -91,6 +99,7 @@ MCNX.exe  (PyInstaller, onefile/windowed, ~10,7 MB)
     ├── mcnx_cf.py    CurseForge: busca, arquivos, SHA-1/MD5 e dependências
     ├── mcnx_scan.py  scanner heurístico local de jars
     ├── mcnx_skin.py  PNG de skin, prévia 2D frente/costas, avatar e upload oficial
+    ├── mcnx_bedrock.py detecção do Bedrock Edition (Microsoft Store/Xbox) e launch em 1 clique pelo shell
     └── mcnx_ui_kit.py acabamento DWM Windows 11 (HWND) e diagnóstico automático de crash
 ```
 
@@ -99,6 +108,7 @@ MCNX.exe  (PyInstaller, onefile/windowed, ~10,7 MB)
 ## Requisitos e build
 
 - **Para usar:** Windows 10/11 (Edge WebView2 já vem no sistema) e uma conta Microsoft com Minecraft: Java Edition (ou modo Offline).
+- **Para usar Minecraft: Bedrock Edition (Vanilla):** tenha o Minecraft: Bedrock Edition instalado no PC (Microsoft Store / Xbox app). Não exige login Microsoft no MCNX — o jogo usa a sua conta Xbox.
 - **Para rodar direto do código (Python 3.10+):**
   ```powershell
   pip install -r requirements.txt
@@ -108,7 +118,7 @@ MCNX.exe  (PyInstaller, onefile/windowed, ~10,7 MB)
   ```powershell
   python -m unittest discover -s tests -v
   ```
-- **Para gerar a release completa (`MCNX-Setup-1.0.0.exe` + `MCNX-Portable-1.0.0.zip` + `SHA256SUMS.txt`):**
+- **Para gerar a release completa (`MCNX-Setup-1.0.1.exe` + `MCNX-Portable-1.0.1.zip` + `SHA256SUMS.txt`):**
   ```powershell
   .\installer\build_release.ps1
   ```

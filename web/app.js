@@ -74,6 +74,29 @@
       ram_high: "Alto · deixe folga p/ Windows",
       confirm_saves_safe: "Seus mundos (saves) e servidores não serão apagados.",
       delete_confirm_btn: "Excluir versão",
+      play_bedrock: "Jogar Bedrock",
+      bedrock_ready: "Bedrock · Vanilla (sem mods)",
+      bedrock_content_note: "O Minecraft Bedrock roda só em modo Vanilla por aqui — mods/addons do Bedrock não são gerenciados.",
+      nav_bedrock: "Bedrock",
+      bedrock_section: "Minecraft Bedrock",
+      bedrock_vanilla_only: "Somente Vanilla",
+      bedrock_installed: "Instalado neste PC",
+      bedrock_not_found: "Minecraft Bedrock não encontrado",
+      bedrock_not_found_hint: "Instale o Minecraft for Windows pelo Microsoft Store ou Xbox app e clique em Verificar novamente.",
+      bedrock_info_title: "Sobre o Bedrock no MCNX",
+      bedrock_account_note: "Usa a conta Xbox do próprio jogo — não precisa entrar com Microsoft aqui.",
+      bedrock_version_label: "Versão detectada",
+      bedrock_package: "Pacote",
+      bedrock_refresh: "Verificar novamente",
+      lite_mode: "Modo leve (menos efeitos)",
+      lite_mode_hint: "Desliga desfoques, sombras e animações para PCs mais fracos.",
+      news_section: "Novidades",
+      news_sub: "O que mudou no MCNX, em linguagem simples.",
+      news_tag_new: "Novo",
+      news_tag_imp: "Melhoria",
+      news_tag_fix: "Correção",
+      load_fail: "Falha ao carregar",
+      load_fail_hint: "Feche e abra o MCNX novamente.",
     },
     en: {
       subtitle: "Minecraft without launcher", nav_play: "Play", nav_content: "Content",
@@ -145,6 +168,29 @@
       ram_high: "High · leave room for Windows",
       confirm_saves_safe: "Your worlds (saves) and servers will NOT be deleted.",
       delete_confirm_btn: "Delete version",
+      play_bedrock: "Play Bedrock",
+      bedrock_ready: "Bedrock · Vanilla (no mods)",
+      bedrock_content_note: "Minecraft Bedrock runs Vanilla-only here — Bedrock mods/addons are not managed.",
+      nav_bedrock: "Bedrock",
+      bedrock_section: "Minecraft Bedrock",
+      bedrock_vanilla_only: "Vanilla only",
+      bedrock_installed: "Installed on this PC",
+      bedrock_not_found: "Minecraft Bedrock not found",
+      bedrock_not_found_hint: "Install Minecraft for Windows from the Microsoft Store or Xbox app, then click Check again.",
+      bedrock_info_title: "About Bedrock in MCNX",
+      bedrock_account_note: "Uses the game's own Xbox account — no Microsoft sign-in needed here.",
+      bedrock_version_label: "Detected version",
+      bedrock_package: "Package",
+      bedrock_refresh: "Check again",
+      lite_mode: "Light mode (fewer effects)",
+      lite_mode_hint: "Turns off blur, shadows and animations for slower PCs.",
+      news_section: "What's New",
+      news_sub: "What changed in MCNX, in plain words.",
+      news_tag_new: "New",
+      news_tag_imp: "Improved",
+      news_tag_fix: "Fixed",
+      load_fail: "Failed to load",
+      load_fail_hint: "Close and reopen MCNX.",
     },
   };
 
@@ -159,13 +205,19 @@
       lang: "pt", memory_gb: 4, close_on_launch: true, allow_pre: false,
       vanilla_mode: false, jvm_profile: "auto", fullscreen: false, resolution: "default",
       theme_mode: "dark", theme_preset: "default", custom_themes: [], reduced_motion: false,
+      low_end_mode: false,
     },
     ctMode: "dark",
     maxRam: 16,
     offline: false,
     busy: false,
+    launchKind: "java",
+    _extraPending: false,
+    _qpSeq: 0,
+    _accSeq: 0,
     account: { status: "none", name: "", uuid: "", saved: [] },
     entries: [],
+    bedrock: null,
     selectedBase: "",
     content: { mods: [], shaders: [], packs: [], worlds: [], servers: [] },
     quickWorlds: [],
@@ -188,10 +240,134 @@
     toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
+  let consolePaintQueued = false;
+  function scheduleConsolePaint() {
+    if (consolePaintQueued) return;
+    consolePaintQueued = true;
+    requestAnimationFrame(() => {
+      consolePaintQueued = false;
+      const pre = $("console-pre");
+      if (!pre) return;
+      pre.textContent = S.logs.slice(-180).join("\n");
+      pre.scrollTop = pre.scrollHeight;
+    });
+  }
+
+  let modalReturnFocus = null;
+  function openModal(id, focusId) {
+    modalReturnFocus = document.activeElement;
+    const app = document.querySelector(".app");
+    if (app) app.inert = true;
+    $(id).classList.add("open");
+    if (focusId) setTimeout(() => { const el = $(focusId); if (el && $(id).classList.contains("open")) el.focus(); }, 0);
+  }
+  function closeModal(id) {
+    $(id).classList.remove("open");
+    if (!document.querySelector(".modal-backdrop.open")) {
+      const app = document.querySelector(".app");
+      if (app) app.inert = false;
+      const el = modalReturnFocus;
+      modalReturnFocus = null;
+      if (el && typeof el.focus === "function") { try { el.focus(); } catch (e) {} }
+    }
+  }
+  // Fecha o modal so quando o clique comeca e termina no backdrop (evita fechar ao arrastar texto de dentro).
+  function bindBackdropClose(backdrop, onClose) {
+    let pid = null;
+    backdrop.addEventListener("pointerdown", (ev) => {
+      pid = (ev.isPrimary && ev.button === 0 && ev.target === backdrop) ? ev.pointerId : null;
+    });
+    backdrop.addEventListener("pointerup", (ev) => {
+      const shouldClose = pid !== null && ev.pointerId === pid && ev.target === backdrop;
+      pid = null;
+      if (shouldClose) onClose();
+    });
+    backdrop.addEventListener("pointercancel", () => { pid = null; });
+  }
+
   function fmtDownloads(n) {
     if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
     if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
     return String(n);
+  }
+
+  // Novidades em linguagem de usuario comum; ordem: mais recente primeiro.
+  const NEWS = [
+    {
+      date: "20/12/2026",
+      version: { pt: "v1.0.1", en: "v1.0.1" },
+      title: { pt: "Bedrock, Novidades na barra e mais leveza", en: "Bedrock, sidebar news and a lighter app" },
+      items: [
+        { type: "new", pt: "Aba Bedrock separada: jogue o Minecraft Bedrock em 1 clique, só no modo Vanilla.", en: "Dedicated Bedrock tab: launch Minecraft Bedrock in 1 click, Vanilla only." },
+        { type: "new", pt: "Botão Novidades na barra lateral com selo \"!\": abre o catálogo do que mudou em um modal, sem lotar as Configurações.", en: "What's New button in the sidebar with a \"!\" badge: opens the changelog catalog in a modal, keeping Settings clean." },
+        { type: "new", pt: "Modo leve nas Configurações: menos desfoques, sombras e animações para PCs mais fracos (liga sozinho em PCs com pouca RAM/CPU).", en: "Light mode in Settings: fewer blurs, shadows and animations for slower PCs (auto-enabled on low RAM/CPU)." },
+        { type: "imp", pt: "Abertura mais suave: tema salvo já no primeiro frame, carregamento em 2 fases e botão Jogar bloqueado até tudo carregar.", en: "Smoother startup: saved theme from the first frame, 2-phase loading and Play disabled until ready." },
+        { type: "fix", pt: "Clicar fora fecha as janelas de versão, login, confirmação e Novidades — sem precisar clicar no X.", en: "Clicking outside closes version, login, confirm and What's New dialogs — no need to click the X." },
+        { type: "fix", pt: "Correções no seletor de versões, login, exclusão de versão e troca rápida de tela durante o carregamento.", en: "Fixes in the version picker, sign-in, version deletion and quick view switching while loading." },
+        { type: "imp", pt: "Código limpo e mais leve: menos arquivos inúteis e verificação automática no PC real.", en: "Cleaner, lighter code: fewer unused files and automated real-PC verification." },
+        { type: "new", pt: "Instalador com visual próprio do MCNX (arte, boas-vindas e opção de abrir o GitHub).", en: "Installer with MCNX's own look (artwork, welcome text and a GitHub link)." },
+      ],
+    },
+    {
+      date: "19/12/2026",
+      version: { pt: "v1.0.0", en: "v1.0.0" },
+      title: { pt: "MCNX v1.0.0 — novo visual", en: "MCNX v1.0.0 — new look" },
+      items: [
+        { type: "new", pt: "Interface nova em WebView2, mais rápida e bonita.", en: "New WebView2 interface, faster and cleaner." },
+        { type: "new", pt: "Temas Sakura, Armadura Tech, Esmeralda e temas personalizados.", en: "Sakura, Tech Armor, Emerald themes and custom themes." },
+        { type: "new", pt: "Conteúdo, Explorar, Skin e Quick Play integrados.", en: "Content, Explore, Skin and Quick Play integrated." },
+      ],
+    },
+  ];
+
+  function renderNews() {
+    const list = $("news-list");
+    if (!list) return;
+    const lang = S.settings.lang === "en" ? "en" : "pt";
+    list.textContent = "";
+    NEWS.forEach((n) => {
+      const item = document.createElement("div");
+      item.className = "news-item";
+      const head = document.createElement("div");
+      head.className = "news-head";
+      const date = document.createElement("span");
+      date.className = "news-date";
+      date.textContent = n.date;
+      const ver = document.createElement("span");
+      ver.className = "news-ver";
+      ver.textContent = n.version[lang];
+      head.append(date, ver);
+      const title = document.createElement("div");
+      title.className = "news-title";
+      title.textContent = n.title[lang];
+      item.append(head, title);
+      n.items.forEach((it) => {
+        const entry = document.createElement("div");
+        entry.className = "news-entry";
+        const tag = document.createElement("span");
+        tag.className = "news-tag " + it.type;
+        tag.textContent = tr("news_tag_" + it.type);
+        entry.append(tag, document.createTextNode(" " + it[lang]));
+        item.appendChild(entry);
+      });
+      list.appendChild(item);
+    });
+    updateNewsBadge();
+  }
+
+  const NEWS_SEEN_KEY = "mcnx.news_seen";
+  function updateNewsBadge() {
+    const badge = $("news-badge");
+    if (!badge) return;
+    const latest = (NEWS[0] && NEWS[0].date) || "";
+    let seen = "";
+    try { seen = localStorage.getItem(NEWS_SEEN_KEY) || ""; } catch (e) {}
+    badge.style.display = seen === latest ? "none" : "";
+  }
+  function markNewsSeen() {
+    const latest = (NEWS[0] && NEWS[0].date) || "";
+    try { localStorage.setItem(NEWS_SEEN_KEY, latest); } catch (e) {}
+    updateNewsBadge();
   }
 
   function applyI18n() {
@@ -199,11 +375,13 @@
       const k = el.getAttribute("data-i18n");
       if (k) el.textContent = tr(k);
     });
-    const titles = { play: tr("nav_play"), content: tr("nav_content"), explore: tr("nav_explore"), skin: tr("nav_skin"), settings: tr("nav_settings") };
+    const titles = { play: tr("nav_play"), bedrock: tr("nav_bedrock"), content: tr("nav_content"), explore: tr("nav_explore"), skin: tr("nav_skin"), settings: tr("nav_settings") };
     $("topbar-title").textContent = titles[S.view] || "MCNX";
     renderPlayHero();
+    renderBedrockView();
     renderAccountUI();
     renderSettingsUI();
+    renderNews();
     if (S.view === "content") renderContentView();
   }
 
@@ -211,8 +389,9 @@
     S.view = name;
     document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
-    const titles = { play: tr("nav_play"), content: tr("nav_content"), explore: tr("nav_explore"), skin: tr("nav_skin"), settings: tr("nav_settings") };
+    const titles = { play: tr("nav_play"), bedrock: tr("nav_bedrock"), content: tr("nav_content"), explore: tr("nav_explore"), skin: tr("nav_skin"), settings: tr("nav_settings") };
     $("topbar-title").textContent = titles[name] || "MCNX";
+    if (name === "bedrock") renderBedrockView();
     if (name === "content") refreshContent();
     if (name === "skin") refreshSkin();
     if (name === "settings") renderSettingsUI();
@@ -224,17 +403,24 @@
 
   function renderAccountUI() {
     const acc = S.account || { status: "none", name: "", saved: [] };
+    const pt = S.settings.lang === "pt";
+    const pending = Boolean(S._extraPending) && !S.offline && acc.status === "none" && !acc.name;
     const dot = $("sidebar-dot");
     dot.className = "status-dot " + (S.offline ? "" : (acc.status === "ok" ? "ok" : acc.status === "renew" ? "renew" : ""));
-    $("sidebar-acc-name").textContent = S.offline ? "Offline" : (acc.name || "Microsoft");
+    $("sidebar-acc-name").textContent = S.offline ? "Offline" : (pending ? "···" : (acc.name || "Microsoft"));
     $("sidebar-acc-sub").textContent = S.offline
-      ? (S.settings.lang === "pt" ? "Singleplayer" : "Singleplayer")
-      : (acc.status === "ok" ? "Microsoft · Online" : acc.status === "renew" ? (S.settings.lang === "pt" ? "Renova ao jogar" : "Renews on launch") : (S.settings.lang === "pt" ? "Não conectado" : "Not signed in"));
+      ? "Singleplayer"
+      : (pending ? (pt ? "Carregando…" : "Loading…")
+        : (acc.status === "ok" ? "Microsoft · Online" : acc.status === "renew" ? (pt ? "Renova ao jogar" : "Renews on launch") : (pt ? "Não conectado" : "Not signed in")));
 
     // Settings card
     const stLbl = $("set-acc-status");
     const stSub = $("set-acc-sub");
-    if (acc.status === "ok" || acc.status === "renew") {
+    if (pending) {
+      stLbl.textContent = pt ? "Carregando conta…" : "Loading account…";
+      stSub.textContent = "";
+      $("btn-set-logout").style.display = "none";
+    } else if (acc.status === "ok" || acc.status === "renew") {
       stLbl.textContent = (S.settings.lang === "pt" ? "Conectado como " : "Signed in as ") + (acc.name || "?");
       stSub.textContent = S.offline
         ? (S.settings.lang === "pt" ? "Modo Offline ativo no momento" : "Offline mode currently active")
@@ -258,6 +444,7 @@
           const r = await api().switch_account(sa.uuid);
           if (r && r.ok) {
             S.offline = false;
+            S._accSeq = (S._accSeq || 0) + 1;
             S.account = r.account;
             if (r.avatar_b64) $("sidebar-avatar").src = "data:image/png;base64," + r.avatar_b64;
             renderAccountUI();
@@ -303,6 +490,78 @@
     $("btn-delete-ver").disabled = S.busy || !e || !e.installed;
   }
 
+  function bedrockEntry() {
+    return S.bedrock && S.bedrock.base ? S.bedrock : null;
+  }
+
+  function renderBedrockView() {
+    const b = bedrockEntry();
+    $("bedrock-title").textContent = b ? (b.label || b.base) : tr("bedrock_not_found");
+    $("bedrock-meta").textContent = b ? tr("bedrock_ready") : "";
+    $("bedrock-dot").className = "v-dot " + (b ? "on" : "off");
+    $("btn-bedrock-play").disabled = S.busy || !b;
+    $("btn-bedrock-play-label").textContent = S.busy ? tr("working") : tr("play_bedrock");
+    const det = $("bedrock-details");
+    det.innerHTML = "";
+    if (b) {
+      const rows = [
+        `${tr("bedrock_version_label")}: ${b.version || ""}${b.version_raw && b.version_raw !== b.version ? " (" + b.version_raw + ")" : ""}`,
+        `${tr("bedrock_package")}: Microsoft.MinecraftUWP`,
+      ];
+      rows.forEach((line) => {
+        const d = document.createElement("div");
+        d.textContent = line;
+        det.appendChild(d);
+      });
+    } else {
+      det.textContent = tr("bedrock_not_found_hint");
+    }
+  }
+
+  async function launchBedrock() {
+    const b = bedrockEntry();
+    if (!b || S.busy) return;
+    S.launchKind = "bedrock";
+    S.busy = true;
+    renderBedrockView();
+    $("bedrock-error-banner").classList.remove("visible");
+    $("bedrock-progress-box").classList.remove("visible");
+    try {
+      const r = await api().play(b.base, null);
+      if (r && r.ok === false && r.error) {
+        S.busy = false;
+        renderBedrockView();
+        if (r.error === "busy") return;
+        $("bedrock-error-msg").textContent = r.error;
+        $("bedrock-error-banner").classList.add("visible");
+        showToast(r.error, "err");
+      }
+    } catch (err) {
+      S.busy = false;
+      renderBedrockView();
+      const msg = S.settings.lang === "pt" ? "Falha ao iniciar o Bedrock." : "Failed to launch Bedrock.";
+      $("bedrock-error-msg").textContent = msg;
+      $("bedrock-error-banner").classList.add("visible");
+      showToast(msg, "err");
+    }
+  }
+
+  async function refreshBedrock(showMsg = true) {
+    const btn = $("btn-bedrock-refresh");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const r = await api().detect_bedrock();
+      if (r && "entry" in r) S.bedrock = r.entry || null;
+      if (showMsg) showToast(S.bedrock ? tr("bedrock_installed") : tr("bedrock_not_found"), S.bedrock ? "ok" : "err");
+    } catch (err) {
+      if (showMsg) showToast(S.settings.lang === "pt" ? "Não foi possível verificar o Bedrock." : "Could not check Bedrock.", "err");
+    } finally {
+      btn.disabled = false;
+      renderBedrockView();
+    }
+  }
+
   function renderQuickPlayHome() {
     const grid = $("qp-grid");
     grid.innerHTML = "";
@@ -310,7 +569,8 @@
     (S.quickServers || []).slice(0, 2).forEach((sv) => list.push({ kind: "server", title: sv.name, sub: sv.ip, target: sv.ip }));
     (S.quickWorlds || []).slice(0, 4 - list.length).forEach((wd) => list.push({ kind: "world", title: wd.name, sub: `${wd.size} · ${wd.date}`, target: wd.folder }));
     if (!list.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1; padding:18px">${tr("empty_qp")}</div>`;
+      const msg = S._extraPending ? tr("working") : tr("empty_qp");
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1; padding:18px">${msg}</div>`;
       return;
     }
     list.forEach((it) => {
@@ -347,9 +607,9 @@
   function renderVersionModal() {
     const q = ($("ver-search").value || "").trim().toLowerCase();
     const list = $("ver-list");
-    list.innerHTML = "";
     const filtered = S.entries.filter((e) => {
-      if (q && !e.base.toLowerCase().includes(q) && !e.kind.toLowerCase().includes(q)) return false;
+      const nm = (e.label || e.base).toLowerCase();
+      if (q && !nm.includes(q) && !e.kind.toLowerCase().includes(q)) return false;
       if (S.verCat === "installed") return e.installed;
       if (S.verCat === "fabric") return e.installed && e.kind.toLowerCase().includes("fabric");
       if (S.verCat === "vanilla") return e.installed && e.kind.toLowerCase() === "vanilla";
@@ -359,28 +619,85 @@
       list.innerHTML = `<div class="empty-state">${S.settings.lang === "pt" ? "Nenhuma versão encontrada." : "No versions found."}</div>`;
       return;
     }
+    const frag = document.createDocumentFragment();
     filtered.forEach((e) => {
       const btn = document.createElement("button");
+      btn.type = "button";
       btn.className = "ver-row" + (e.base === S.selectedBase ? " selected" : "");
-      btn.innerHTML = `<div style="display:flex;align-items:center;gap:9px"><span class="v-dot ${e.installed ? "on" : "off"}"></span><span style="font-weight:600"></span></div><span style="font-size:12px;color:var(--txt-2)"></span>`;
-      btn.querySelector("span:nth-child(2)").textContent = e.base;
-      btn.querySelector(":scope > span").textContent = e.installed ? `${e.kind} · ${e.mod_count} mods` : (S.settings.lang === "pt" ? "Não instalada" : "Not installed");
+      if (e.base === S.selectedBase) btn.setAttribute("aria-current", "true");
+      const left = document.createElement("div");
+      left.style.cssText = "display:flex;align-items:center;gap:9px";
+      const dot = document.createElement("span");
+      dot.className = "v-dot " + (e.installed ? "on" : "off");
+      const name = document.createElement("span");
+      name.style.fontWeight = "600";
+      name.textContent = e.label || e.base;
+      left.append(dot, name);
+      const sub = document.createElement("span");
+      sub.style.cssText = "font-size:12px;color:var(--txt-2)";
+      sub.textContent = e.installed
+        ? `${e.kind} · ${e.mod_count} mods`
+        : (S.settings.lang === "pt" ? "Não instalada" : "Not installed");
+      btn.append(left, sub);
       btn.onclick = async () => {
-        S.selectedBase = e.base;
-        await api().select_version(e.base);
-        $("modal-versions").classList.remove("open");
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          const r = await api().select_version(e.base);
+          S.selectedBase = (r && r.selected_base) || e.base;
+        } catch (err) {
+          btn.disabled = false;
+          showToast(S.settings.lang === "pt" ? "Não foi possível selecionar a versão." : "Could not select the version.", "err");
+          return;
+        }
+        closeModal("modal-versions");
         renderPlayHero();
+        renderQuickPlayHome();
         if (S.view === "content") refreshContent();
       };
-      list.appendChild(btn);
+      frag.appendChild(btn);
     });
+    list.replaceChildren(frag);
+  }
+
+  function applyEntriesPayload(d) {
+    S.entries = (d && d.entries) || [];
+    if (d && d.selected_base) S.selectedBase = d.selected_base;
+    if (!S.entries.some((e) => e.base === S.selectedBase)) S.selectedBase = S.entries[0] ? S.entries[0].base : "";
+    if (d && "bedrock" in d) S.bedrock = d.bedrock || null;
+    S.content = { _base: "", mods: [], shaders: [], packs: [], worlds: [], servers: [] };
+    S.quickWorlds = [];
+    S.quickServers = [];
+    S._qpSeq = (S._qpSeq || 0) + 1;
+    renderPlayHero();
+    renderBedrockView();
+    renderQuickPlayHome();
+    if (selectedEntry()) refreshContent();
+    else if (S.view === "content") renderContentView();
   }
 
   async function launchGame(quickPlay = null) {
     const e = selectedEntry();
     if (!e || S.busy) return;
+    S.launchKind = "java";
+    S.busy = true;
+    renderPlayHero();
+    renderQuickPlayHome();
     $("error-banner").classList.remove("visible");
-    await api().play(e.base, quickPlay);
+    try {
+      const r = await api().play(e.base, quickPlay);
+      if (r && r.ok === false && r.error) {
+        S.busy = false;
+        renderPlayHero();
+        renderQuickPlayHome();
+        if (r.error !== "busy") showToast(r.error, "err");
+      }
+    } catch (err) {
+      S.busy = false;
+      renderPlayHero();
+      renderQuickPlayHome();
+      showToast(S.settings.lang === "pt" ? "Falha ao iniciar o jogo." : "Failed to launch the game.", "err");
+    }
   }
 
   // ---- CONTEÚDO (Mods / Shaders / Texturas / Mundos) ----
@@ -389,18 +706,17 @@
     const base = e ? e.base : "";
     if (S.content && S.content._base === base) renderContentView();
     const res = await api().list_content(base);
-    if (res) {
-      res._base = base;
-      S.content = res;
-      S.quickWorlds = res.worlds || [];
-      S.quickServers = res.servers || [];
-      if (e) {
-        e.mod_count = (res.mods || []).filter((m) => m.enabled).length;
-        renderPlayHero();
-      }
-      renderQuickPlayHome();
-      renderContentView();
-    }
+    const cur = selectedEntry();
+    if (!res || !cur || cur.base !== base) return;  // selecao mudou durante o await
+    res._base = base;
+    S.content = res;
+    S.quickWorlds = res.worlds || [];
+    S.quickServers = res.servers || [];
+    S._qpSeq = (S._qpSeq || 0) + 1;
+    cur.mod_count = (res.mods || []).filter((m) => m.enabled).length;
+    renderPlayHero();
+    renderQuickPlayHome();
+    renderContentView();
   }
 
   function renderContentView() {
@@ -431,6 +747,7 @@
       bToggleAll.textContent = activeN > 0 ? tr("disable_all") : tr("enable_all");
       bToggleAll.disabled = !mods.length;
       bToggleAll.onclick = async () => {
+        if (S.busy) return;
         const want = !mods.some((m) => m.enabled);
         const r = await api().toggle_all_mods(base, want);
         if (r && r.ok) {
@@ -450,6 +767,7 @@
       bUpd.textContent = tr("update_btn");
       bUpd.disabled = !mods.length;
       bUpd.onclick = async () => {
+        if (S.busy) return;
         bUpd.disabled = true;
         showToast(S.settings.lang === "pt" ? "Verificando atualizações…" : "Checking updates…");
         const r = await api().check_and_apply_updates(base);
@@ -471,6 +789,7 @@
       bExp.textContent = tr("export_btn");
       bExp.disabled = activeN === 0;
       bExp.onclick = async () => {
+        if (S.busy) return;
         const r = await api().export_mrpack(base);
         if (r && r.ok) showToast((S.settings.lang === "pt" ? "Modpack salvo: " : "Modpack saved: ") + r.filename, "ok");
         else if (r && r.error) showToast(r.error, "err");
@@ -493,6 +812,7 @@
       bAdd.className = "btn btn-sm btn-primary";
       bAdd.textContent = tr("install_file");
       bAdd.onclick = async () => {
+        if (S.busy) return;
         const r = await api().pick_install_files(base);
         if (r && r.ok) { showToast(r.installed.join(", "), "ok"); refreshContent(); }
       };
@@ -643,6 +963,7 @@
       const sw = document.createElement("button");
       sw.className = "switch" + (m.enabled ? " on" : "");
       sw.onclick = async () => {
+        if (S.busy) return;
         const want = !m.enabled;
         const r = await api().toggle_mod(base, m.base_jar, want);
         if (r && r.ok) {
@@ -661,6 +982,7 @@
       rm.className = "btn btn-sm btn-danger-ghost";
       rm.textContent = "✕";
       rm.onclick = async () => {
+        if (S.busy) return;
         const r = await api().remove_mod(base, m.base_jar);
         if (r && r.ok) {
           S.content.mods = r.mods;
@@ -712,6 +1034,7 @@
       b.className = "btn btn-sm btn-primary";
       b.textContent = tr("install_btn");
       b.onclick = async () => {
+        if (S.busy) return;
         b.disabled = true;
         b.textContent = "…";
         const r = await api().install_catalog_item(h, base);
@@ -744,105 +1067,12 @@
     $("btn-skin-apply").disabled = !st.has_raw;
   }
 
-  // ---- TEMAS & REDUZIR ANIMAÇÕES ----
-  const BUILTIN_THEMES = {
-    default: {
-      nameKey: "theme_default_name", descKey: "theme_default_desc",
-      dark:  { accent: "#0a84ff", bg: "#121215", sidebar: "#18181c", surface: "#1d1d22", glow2: "transparent", border: "#2f2f36" },
-      light: { accent: "#007aff", bg: "#f5f5f7", sidebar: "#ececf0", surface: "#ffffff", glow2: "transparent", border: "#d0d0d8" },
-    },
-    sakura: {
-      nameKey: "theme_sakura_name", descKey: "theme_sakura_desc",
-      dark:  { accent: "#ff5c93", bg: "#151018", sidebar: "#1c1420", surface: "#241a29", glow2: "rgba(255, 166, 201, 0.12)", border: "#422a40" },
-      light: { accent: "#e03e78", bg: "#fff6f9", sidebar: "#fceaf1", surface: "#ffffff", glow2: "rgba(255, 148, 188, 0.16)", border: "#ecc5d4" },
-    },
-    crimson: {
-      nameKey: "theme_crimson_name", descKey: "theme_crimson_desc",
-      dark:  { accent: "#e63946", bg: "#141013", sidebar: "#1c1417", surface: "#23191d", glow2: "rgba(255, 183, 3, 0.13)", border: "#4a242a" },
-      light: { accent: "#c81e2b", bg: "#f9f4f4", sidebar: "#f0e5e6", surface: "#ffffff", glow2: "rgba(255, 183, 3, 0.14)", border: "#dfbfc3" },
-    },
-    emerald: {
-      nameKey: "theme_emerald_name", descKey: "theme_emerald_desc",
-      dark:  { accent: "#10b981", bg: "#0f1513", sidebar: "#151d1a", surface: "#1b2622", glow2: "rgba(52, 211, 153, 0.10)", border: "#254036" },
-      light: { accent: "#059669", bg: "#f2faf6", sidebar: "#e5f3ec", surface: "#ffffff", glow2: "rgba(16, 185, 129, 0.12)", border: "#bcdccf" },
-    },
-  };
-
-  function hexToRgb(hex) {
-    const h = String(hex || "#0a84ff").replace("#", "");
-    if (h.length !== 6) return [10, 132, 255];
-    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-  }
-  function shiftHex(hex, amt) {
-    const [r, g, b] = hexToRgb(hex);
-    const cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
-    return "#" + [cl(r + amt), cl(g + amt), cl(b + amt)].map((v) => v.toString(16).padStart(2, "0")).join("");
-  }
-  function mixHex(h1, h2, t) {
-    const a = hexToRgb(h1), b = hexToRgb(h2);
-    const m = (i) => Math.round(a[i] + (b[i] - a[i]) * t).toString(16).padStart(2, "0");
-    return "#" + m(0) + m(1) + m(2);
-  }
-
-  function resolveThemeTokens(override) {
-    const st = S.settings;
-    if (override) {
-      const dark = override.mode !== "light";
-      return {
-        mode: dark ? "dark" : "light",
-        accent: override.accent,
-        bg: override.bg,
-        sidebar: mixHex(override.bg, override.surface, 0.55),
-        surface: override.surface,
-        surface2: shiftHex(override.surface, dark ? 11 : -10),
-        surfaceHv: shiftHex(override.surface, dark ? 20 : -18),
-        glow2: "transparent",
-        border: shiftHex(override.surface, dark ? 24 : -26),
-      };
-    }
-    const preset = st.theme_preset || "default";
-    if (preset.startsWith("custom:")) {
-      const id = preset.slice(7);
-      const found = (st.custom_themes || []).find((x) => x.id === id);
-      if (found) return resolveThemeTokens(found);
-    }
-    const mode = st.theme_mode === "light" ? "light" : "dark";
-    const def = (BUILTIN_THEMES[preset] || BUILTIN_THEMES.default)[mode];
-    const dark = mode === "dark";
-    return {
-      mode,
-      accent: def.accent,
-      bg: def.bg,
-      sidebar: def.sidebar,
-      surface: def.surface,
-      surface2: shiftHex(def.surface, dark ? 10 : -11),
-      surfaceHv: shiftHex(def.surface, dark ? 19 : -19),
-      glow2: def.glow2 || "transparent",
-      border: def.border,
-    };
-  }
+  // ---- TEMAS & REDUZIR ANIMAÇÕES (logica compartilhada em theme.js) ----
+  const THEME = window.MCNXTheme || { BUILTIN_THEMES: {}, apply() { return {}; } };
+  const BUILTIN_THEMES = THEME.BUILTIN_THEMES;
 
   function applyTheme(override = null, syncDwm = true) {
-    const t = resolveThemeTokens(override);
-    const root = document.documentElement;
-    root.setAttribute("data-mode", t.mode);
-    const rgb = hexToRgb(t.accent);
-    root.style.setProperty("--bg", t.bg);
-    root.style.setProperty("--sidebar", t.sidebar);
-    root.style.setProperty("--surface", t.surface);
-    root.style.setProperty("--surface-2", t.surface2);
-    root.style.setProperty("--surface-hover", t.surfaceHv);
-    root.style.setProperty("--accent", t.accent);
-    root.style.setProperty("--accent-rgb", `${rgb[0]}, ${rgb[1]}, ${rgb[2]}`);
-    root.style.setProperty("--accent-hv", shiftHex(t.accent, 22));
-    root.style.setProperty("--accent-pr", shiftHex(t.accent, -22));
-    root.style.setProperty("--hero-glow-2", t.glow2);
-    root.style.setProperty("--modal-bg", t.mode === "dark" ? shiftHex(t.bg, 10) : "#ffffff");
-    root.style.setProperty("--toast-bg", t.mode === "dark" ? t.surface2 : "#ffffff");
-    document.body.classList.toggle("reduced-motion", Boolean(S.settings.reduced_motion));
-    if (syncDwm && api() && api().apply_window_theme) {
-      api().apply_window_theme(t.mode === "dark", t.border);
-    }
+    return THEME.apply(S.settings, override, syncDwm, api());
   }
 
   function renderThemeCards() {
@@ -958,6 +1188,11 @@
     $("sw-close").classList.toggle("on", Boolean(st.close_on_launch));
     $("sw-pre").classList.toggle("on", Boolean(st.allow_pre));
     $("sw-vanilla").classList.toggle("on", Boolean(st.vanilla_mode));
+    const swLite = $("sw-lite");
+    if (swLite) {
+      swLite.classList.toggle("on", Boolean(st.low_end_mode));
+      swLite.setAttribute("aria-checked", String(Boolean(st.low_end_mode)));
+    }
     renderThemeCards();
   }
 
@@ -965,7 +1200,7 @@
     const r = await api().update_setting(key, val);
     if (r && r.ok) {
       S.settings = r.settings;
-      if (key === "theme_mode" || key === "theme_preset" || key === "reduced_motion") {
+      if (key === "theme_mode" || key === "theme_preset" || key === "reduced_motion" || key === "low_end_mode") {
         applyTheme();
       }
       if (key === "lang") applyI18n();
@@ -979,23 +1214,44 @@
     const d = evt.data || {};
     if (evt.type === "log") {
       S.logs.push(d.line || "");
-      const pre = $("console-pre");
-      pre.textContent = S.logs.slice(-180).join("\n");
-      pre.scrollTop = pre.scrollHeight;
+      if (S.logs.length > 800) S.logs = S.logs.slice(-450);
+      scheduleConsolePaint();
     } else if (evt.type === "busy") {
       S.busy = Boolean(d.busy);
       renderPlayHero();
+      renderBedrockView();
       renderQuickPlayHome();
     } else if (evt.type === "progress") {
       const box = $("progress-box");
       const fill = $("progress-fill");
       const txt = $("progress-text");
       const stepsEl = $("launch-steps");
+      const bBox = $("bedrock-progress-box");
+      const bFill = $("bedrock-progress-fill");
+      const bTxt = $("bedrock-progress-text");
       const stageOrder = ["version", "fabric", "java", "mods", "launch"];
       const stg = d.stage || "";
+      const isBedLaunch = S.launchKind === "bedrock";
       if (d.mode === "hidden" && !d.text) {
         box.classList.remove("visible");
         if (stepsEl) stepsEl.style.display = "none";
+        if (bBox) bBox.classList.remove("visible");
+      } else if (isBedLaunch) {
+        if (bBox) {
+          bBox.classList.add("visible");
+          bTxt.textContent = d.text || "";
+          bTxt.className = "progress-text " + (d.tone || "");
+          if (d.mode === "indeterminate") {
+            bFill.className = "progress-fill indet";
+            bFill.style.width = "";
+          } else if (d.mode === "determinate") {
+            bFill.className = "progress-fill";
+            bFill.style.width = Math.round(Math.max(0, Math.min(1, d.frac || 0)) * 100) + "%";
+          } else {
+            bFill.className = "progress-fill";
+            bFill.style.width = "100%";
+          }
+        }
       } else {
         box.classList.add("visible");
         txt.textContent = d.text || "";
@@ -1022,22 +1278,47 @@
       }
     } else if (evt.type === "play_error") {
       const ban = $("error-banner");
-      if (!evt.data) { ban.classList.remove("visible"); return; }
-      $("error-msg").textContent = d.message || "Erro ao iniciar.";
-      ban.classList.add("visible");
-      $("console-box").style.display = "block";
+      const bBan = $("bedrock-error-banner");
+      if (!evt.data) {
+        ban.classList.remove("visible");
+        if (bBan) bBan.classList.remove("visible");
+        return;
+      }
+      const msg = d.message || "Erro ao iniciar.";
+      if (S.launchKind === "bedrock") {
+        if (bBan) {
+          $("bedrock-error-msg").textContent = msg;
+          bBan.classList.add("visible");
+        }
+        ban.classList.remove("visible");
+      } else {
+        $("error-msg").textContent = msg;
+        ban.classList.add("visible");
+        if (bBan) bBan.classList.remove("visible");
+        $("console-box").style.display = "block";
+      }
     } else if (evt.type === "manifest_updated") {
-      S.entries = d.entries || [];
-      renderPlayHero();
+      applyEntriesPayload(d);
       if ($("modal-versions").classList.contains("open")) renderVersionModal();
     } else if (evt.type === "avatar_updated") {
+      S._accSeq = (S._accSeq || 0) + 1;
       if (d.avatar_b64) $("sidebar-avatar").src = "data:image/png;base64," + d.avatar_b64;
     } else if (evt.type === "content_changed") {
       if (S.view === "content") refreshContent();
       else {
         const e = selectedEntry();
         if (e) api().list_content(e.base).then((r) => {
-          if (r) { S.content = r; e.mod_count = (r.mods || []).filter((m) => m.enabled).length; renderPlayHero(); }
+          const cur = selectedEntry();
+          if (r && cur && cur.base === e.base) {
+            r._base = e.base;
+            S.content = r;
+            S.quickWorlds = r.worlds || [];
+            S.quickServers = r.servers || [];
+            S._qpSeq = (S._qpSeq || 0) + 1;
+            cur.mod_count = (r.mods || []).filter((m) => m.enabled).length;
+            renderPlayHero();
+            renderQuickPlayHome();
+          }
         });
       }
     } else if (evt.type === "files_dropped") {
@@ -1045,13 +1326,16 @@
       const paths = d.paths || [];
       if (paths.length) {
         const e = selectedEntry();
+        if (S.busy) return;
         api().install_files(paths, e ? e.base : "").then((r) => {
           if (r && r.ok) showToast((r.installed || []).join(", "), "ok");
           else if (r && r.errors && r.errors.length) showToast(r.errors[0], "err");
         });
       }
     } else if (evt.type === "login_state") {
+      const loginOpen = $("modal-login").classList.contains("open");
       if (d.state === "waiting") {
+        if (!loginOpen) return;
         S.loginCode = d.user_code || "";
         S.loginUri = d.verification_uri || "";
         $("login-desc").textContent = tr("login_wait");
@@ -1060,13 +1344,17 @@
         $("btn-login-copy").style.display = "";
         $("btn-login-open").style.display = "";
       } else if (d.state === "success") {
-        $("modal-login").classList.remove("open");
+        closeModal("modal-login");
+        S._accSeq = (S._accSeq || 0) + 1;
         S.account = d.account;
         S.offline = false;
         renderAccountUI();
         showToast((S.settings.lang === "pt" ? "Conectado como " : "Signed in as ") + (S.account.name || ""), "ok");
       } else if (d.state === "error") {
         $("login-desc").textContent = d.message || "Falha no login.";
+        $("login-code").style.display = "none";
+        $("btn-login-copy").style.display = "none";
+        $("btn-login-open").style.display = "none";
       }
     }
   };
@@ -1086,19 +1374,33 @@
     });
     $("sidebar-account-btn").onclick = async () => {
       const r = await api().toggle_offline();
-      if (r) { S.offline = r.offline; S.account = r.account; renderAccountUI(); }
+      if (r) { S._accSeq = (S._accSeq || 0) + 1; S.offline = r.offline; S.account = r.account; renderAccountUI(); }
     };
     document.querySelectorAll("#mode-segment button").forEach((b) => {
       b.onclick = () => saveSetting("vanilla_mode", b.dataset.mode === "vanilla");
     });
     $("btn-open-versions").onclick = () => {
-      $("modal-versions").classList.add("open");
       $("ver-search").value = "";
       renderVersionModal();
-      setTimeout(() => $("ver-search").focus(), 40);
+      openModal("modal-versions", "ver-search");
     };
-    $("btn-close-versions").onclick = () => $("modal-versions").classList.remove("open");
-    $("ver-search").oninput = renderVersionModal;
+    const closeVersions = () => closeModal("modal-versions");
+    $("btn-close-versions").onclick = closeVersions;
+    bindBackdropClose($("modal-versions"), closeVersions);
+    const closeNews = () => closeModal("modal-news");
+    $("btn-close-news").onclick = closeNews;
+    bindBackdropClose($("modal-news"), closeNews);
+    $("btn-open-news").onclick = () => {
+      renderNews();
+      openModal("modal-news", "btn-close-news");
+      markNewsSeen();
+    };
+    let verRenderQueued = false;
+    $("ver-search").oninput = () => {
+      if (verRenderQueued) return;
+      verRenderQueued = true;
+      requestAnimationFrame(() => { verRenderQueued = false; renderVersionModal(); });
+    };
     document.querySelectorAll("#ver-chips button").forEach((b) => {
       b.onclick = () => {
         S.verCat = b.dataset.cat;
@@ -1108,6 +1410,8 @@
     });
     $("btn-play").onclick = () => launchGame(null);
     $("btn-retry").onclick = () => launchGame(null);
+    $("btn-bedrock-play").onclick = launchBedrock;
+    $("btn-bedrock-refresh").onclick = () => refreshBedrock(true);
     $("btn-copy-err").onclick = async () => {
       const r = await api().copy_error();
       if (r && r.ok) showToast(S.settings.lang === "pt" ? "Resumo copiado!" : "Summary copied!", "ok");
@@ -1118,22 +1422,23 @@
     };
     $("btn-quick-install").onclick = async () => {
       const e = selectedEntry();
+      if (S.busy) return;
       const r = await api().pick_install_files(e ? e.base : "");
       if (r && r.ok) showToast((r.installed || []).join(", "), "ok");
       else if (r && r.errors && r.errors.length) showToast(r.errors[0], "err");
     };
     let pendingDeleteBase = null;
-    const closeConfirm = () => { pendingDeleteBase = null; $("modal-confirm").classList.remove("open"); };
+    const closeConfirm = () => { pendingDeleteBase = null; closeModal("modal-confirm"); };
     $("btn-close-confirm").onclick = closeConfirm;
     $("btn-confirm-cancel").onclick = closeConfirm;
+    bindBackdropClose($("modal-confirm"), closeConfirm);
     $("btn-confirm-ok").onclick = async () => {
       const base = pendingDeleteBase;
       closeConfirm();
       if (!base) return;
       const r = await api().delete_version(base);
       if (r && r.ok) {
-        S.entries = r.entries;
-        renderPlayHero();
+        applyEntriesPayload(r);
         showToast(S.settings.lang === "pt" ? `Versão ${base} excluída.` : `Version ${base} deleted.`, "ok");
       } else if (r && r.error) showToast(r.error, "err");
     };
@@ -1145,7 +1450,7 @@
       $("confirm-body").textContent = S.settings.lang === "pt"
         ? `Isso remove os arquivos da versão ${e.base}, o perfil Fabric e os mods arquivados em Mods Ver/${e.base}. Você poderá baixá-la de novo quando quiser.`
         : `This removes ${e.base} game files, its Fabric profile, and archived mods in Mods Ver/${e.base}. You can re-download it anytime.`;
-      $("modal-confirm").classList.add("open");
+      openModal("modal-confirm", "btn-confirm-cancel");
     };
     $("btn-qp-all").onclick = () => { S.contentTab = "worlds"; switchView("content"); };
 
@@ -1216,6 +1521,8 @@
     $("sw-pre").onclick = () => saveSetting("allow_pre", !S.settings.allow_pre);
     $("sw-vanilla").onclick = () => saveSetting("vanilla_mode", !S.settings.vanilla_mode);
     $("sw-reduced-motion").onclick = () => saveSetting("reduced_motion", !S.settings.reduced_motion);
+    const swLite = $("sw-lite");
+    if (swLite) swLite.onclick = () => saveSetting("low_end_mode", !S.settings.low_end_mode);
     $("btn-open-shots").onclick = () => api().open_folder("screenshots");
 
     // Aparência & Temas
@@ -1286,12 +1593,16 @@
       $("login-code").style.display = "none";
       $("btn-login-copy").style.display = "none";
       $("btn-login-open").style.display = "none";
-      $("modal-login").classList.add("open");
+      openModal("modal-login", "btn-login-cancel");
       await api().start_login();
     };
-    const closeLogin = () => { $("modal-login").classList.remove("open"); api().cancel_login(); };
+    const closeLogin = () => {
+      closeModal("modal-login");
+      if (api() && api().cancel_login) api().cancel_login();
+    };
     $("btn-close-login").onclick = closeLogin;
     $("btn-login-cancel").onclick = closeLogin;
+    bindBackdropClose($("modal-login"), closeLogin);
     $("btn-login-copy").onclick = () => {
       navigator.clipboard && navigator.clipboard.writeText(S.loginCode);
       showToast(S.settings.lang === "pt" ? "Código copiado!" : "Code copied!", "ok");
@@ -1301,6 +1612,7 @@
     $("btn-set-logout").onclick = async () => {
       const r = await api().logout_account();
       if (r && r.ok) {
+        S._accSeq = (S._accSeq || 0) + 1;
         S.account = r.account;
         if (r.avatar_b64) $("sidebar-avatar").src = "data:image/png;base64," + r.avatar_b64;
         renderAccountUI();
@@ -1317,11 +1629,18 @@
 
     // Atalhos de teclado globais
     window.addEventListener("keydown", (e) => {
+      const openBd = document.querySelector(".modal-backdrop.open");
       if (e.key === "Escape") {
-        $("modal-versions").classList.remove("open");
-        $("modal-confirm").classList.remove("open");
-        if ($("modal-login").classList.contains("open")) closeLogin();
-      } else if (e.ctrlKey && e.key === ",") {
+        if (!openBd) return;
+        e.preventDefault();
+        if (openBd.id === "modal-versions") closeVersions();
+        else if (openBd.id === "modal-confirm") closeConfirm();
+        else if (openBd.id === "modal-login") closeLogin();
+        else if (openBd.id === "modal-news") closeNews();
+        return;
+      }
+      if (openBd) return;
+      if (e.ctrlKey && e.key === ",") {
         e.preventDefault(); switchView(S.view === "settings" ? "play" : "settings");
       } else if (e.ctrlKey && e.key.toLowerCase() === "k") {
         e.preventDefault(); $("btn-open-versions").click();
@@ -1333,28 +1652,85 @@
     });
   }
 
+  async function refreshBootstrapExtra() {
+    // Sequencias: se a conta/QP mudou enquanto o extra vinha, nao sobrescreve com snapshot antigo.
+    S._extraPending = true;
+    renderAccountUI();
+    renderQuickPlayHome();
+    const qpSeq = S._qpSeq || 0;
+    const accSeq = S._accSeq || 0;
+    try {
+      const extra = await api().get_bootstrap_extra();
+      if (!extra) return;
+      if (accSeq === (S._accSeq || 0)) {
+        if (extra.account) S.account = extra.account;
+        if (extra.avatar_b64) {
+          const av = $("sidebar-avatar");
+          if (av) av.src = "data:image/png;base64," + extra.avatar_b64;
+        }
+      }
+      if (qpSeq === (S._qpSeq || 0)) {
+        if (Array.isArray(extra.quick_worlds)) S.quickWorlds = extra.quick_worlds;
+        if (Array.isArray(extra.quick_servers)) S.quickServers = extra.quick_servers;
+      }
+    } catch (e) {
+    } finally {
+      S._extraPending = false;
+      renderAccountUI();
+      renderQuickPlayHome();
+    }
+  }
+
+  let initialized = false;
   async function init() {
+    if (initialized) return;
+    initialized = true;
     bindEvents();
-    const boot = await api().get_bootstrap();
-    if (!boot) return;
+    let boot = null;
+    try {
+      const bootstrapPromise = api().get_bootstrap();
+      const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 20000));
+      boot = await Promise.race([bootstrapPromise, timeoutPromise]);
+    } catch (e) {
+      boot = null;
+    }
+    if (!boot) {
+      document.body.classList.remove("app-loading");
+      const vTitle = $("play-v-title");
+      const vMeta = $("play-v-meta");
+      if (vTitle) vTitle.textContent = tr("load_fail");
+      if (vMeta) vMeta.textContent = tr("load_fail_hint");
+      const lbl = $("btn-play-label");
+      if (lbl) lbl.textContent = tr("load_fail");
+      const btnPlay = $("btn-play");
+      if (btnPlay) btnPlay.disabled = true;
+      return;
+    }
     S.settings = boot.settings || S.settings;
+    if (S.settings.low_end_mode === undefined) S.settings.low_end_mode = false;
     S.maxRam = boot.max_ram_gb || 16;
     S.offline = Boolean(boot.offline);
-    S.account = boot.account || S.account;
     S.entries = boot.entries || [];
+    S.bedrock = boot.bedrock || null;
     S.selectedBase = boot.selected_base || "";
-    S.quickWorlds = boot.quick_worlds || [];
-    S.quickServers = boot.quick_servers || [];
     S.logs = boot.logs || [];
+    // Compatibilidade com bootstrap antigo/mocks (dados agora vem de get_bootstrap_extra).
+    if (boot.account) S.account = boot.account;
+    if (boot.avatar_b64) $("sidebar-avatar").src = "data:image/png;base64," + boot.avatar_b64;
+    if (Array.isArray(boot.quick_worlds)) S.quickWorlds = boot.quick_worlds;
+    if (Array.isArray(boot.quick_servers)) S.quickServers = boot.quick_servers;
     if (boot.app_version) $("brand-ver").textContent = "v" + boot.app_version;
     $("brand-portable").style.display = boot.portable ? "" : "none";
     if (boot.logo_b64) $("brand-logo").src = "data:image/png;base64," + boot.logo_b64;
-    if (boot.avatar_b64) $("sidebar-avatar").src = "data:image/png;base64," + boot.avatar_b64;
     $("console-pre").textContent = S.logs.join("\n");
     applyTheme();
     applyI18n();
     renderQuickPlayHome();
+    document.body.classList.remove("app-loading");
+    if (api() && api().get_bootstrap_extra) refreshBootstrapExtra();
+    if (!S.bedrock) refreshBedrock(false);  // Store-only: PowerShell roda fora do bootstrap
   }
 
-  window.addEventListener("pywebviewready", init);
+  if (window.pywebview && window.pywebview.api) init();
+  else window.addEventListener("pywebviewready", init);
 })();
