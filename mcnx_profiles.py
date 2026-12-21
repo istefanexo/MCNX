@@ -425,6 +425,14 @@ def disable_culprit_mod(version, jar_name, profile_id=None, log=None):
             shutil.move(str(prof_jar), str(disabled_dir / fname))
             moved_any = True
 
+    nf_jar = mcnx_core.ARCHIVE_ROOT / version / "_neoforge" / fname
+    if nf_jar.is_file():
+        if moved_any:
+            nf_jar.unlink(missing_ok=True)
+        else:
+            shutil.move(str(nf_jar), str(disabled_dir / fname))
+            moved_any = True
+
     if not moved_any:
         raise FileNotFoundError("Mod %s não encontrado na pasta ativa." % fname)
 

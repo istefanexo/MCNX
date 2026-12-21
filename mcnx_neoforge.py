@@ -347,6 +347,7 @@ def ensure_neoforge_optimizations(mc_version, log=None, allow_pre=False, progres
             if (
                 isinstance(st, dict)
                 and st.get("version") == mc_version
+                and int(st.get("schema") or 0) >= 2
                 and (time.time() - float(st.get("ts") or 0)) < _NF_OPT_TTL_SEC
             ):
                 log_fn("Otimizacoes NeoForge da %s ja conferidas recentemente." % mc_version)
@@ -381,15 +382,30 @@ def ensure_neoforge_optimizations(mc_version, log=None, allow_pre=False, progres
     try:
         mcnx_core._atomic_write_text(
             stamp_path,
-            json.dumps({"version": mc_version, "ts": time.time(), "slugs": slugs}, indent=2),
+            json.dumps({"schema": 2, "version": mc_version, "ts": time.time(), "slugs": slugs}, indent=2),
         )
     except Exception:
         pass
     return installed
 
 
+def _neoforge_mod_id_from_bytes(raw):
+    try:
+        with zipfile.ZipFile(mcnx_core.io.BytesIO(raw)) as zf:
+            names = set(zf.namelist())
+            for tp in ("META-INF/neoforge.mods.toml", "META-INF/mods.toml"):
+                if tp in names:
+                    txt = zf.read(tp).decode("utf-8", errors="replace")
+                    m = re.search(r'modId\s*=\s*["\']([A-Za-z0-9_-]{2,64})["\']', txt)
+                    if m:
+                        return m.group(1).strip().lower()
+    except Exception:
+        pass
+    return None
+
+
 def download_neoforge_mod(slug, game_version, dest_dir=None, log=None, allow_pre=False):
-    """Baixa mod NeoForge do Modrinth com verificacao SHA-512 e scan de seguranca."""
+    """Baixa a build NeoForge mais recente do Modrinth com verificacao SHA-512 e scan de seguranca."""
     log_fn = log or (lambda _m: None)
     if not mcnx_core._slug_ok(slug):
         log_fn("  %s: slug invalido — ignorado." % (slug,))
@@ -410,7 +426,8 @@ def download_neoforge_mod(slug, game_version, dest_dir=None, log=None, allow_pre
     for ch in channels:
         bucket = [v for v in vers if isinstance(v, dict) and v.get("version_type") == ch]
         if bucket:
-            bucket.sort(key=lambda v: int(v.get("downloads") or 0), reverse=True)
+            # Sempre pega a build mais recente (date_published ISO) para compatibilidade com NeoForge novo
+            bucket.sort(key=lambda v: str(v.get("date_published") or ""), reverse=True)
             chosen = bucket[0]
             break
     if not chosen:
@@ -430,11 +447,24 @@ def download_neoforge_mod(slug, game_version, dest_dir=None, log=None, allow_pre
     if not mcnx_core._is_safe_jar_name(fname):
         return False
     dest = target_dir / fname
-    raw = mcnx.http(finfo["url"], headers=mcnx_mods.UA, as_json=False, timeout=300)
     exp512 = str((finfo.get("hashes") or {}).get("sha512") or "").lower()
+    if dest.is_file() and exp512 and not dest.is_symlink() and mcnx_core._sha512_cached(dest) == exp512:
+        log_fn("  Mod NeoForge ja em dia: %s." % fname)
+        return dest
+    raw = mcnx.http(finfo["url"], headers=mcnx_mods.UA, as_json=False, timeout=300)
     if not exp512 or hashlib.sha512(raw).hexdigest().lower() != exp512:
         raise RuntimeError("SHA-512 invalido para %s" % fname)
     mcnx_core._scan_jar_or_raise(raw, fname, log_fn, "neoforge " + fname)
+    new_mid = _neoforge_mod_id_from_bytes(raw)
+    if new_mid:
+        for old in target_dir.glob("*.jar"):
+            if old.name != fname and not old.is_symlink():
+                try:
+                    if _neoforge_mod_id_from_bytes(old.read_bytes()) == new_mid:
+                        old.unlink()
+                        log_fn("  %s: versao antiga substituida (%s)" % (slug, old.name))
+                except Exception:
+                    pass
     mcnx._atomic_write_bytes(dest, raw)
     log_fn("  Mod NeoForge instalado: %s (SHA-512 OK)." % fname)
     return dest

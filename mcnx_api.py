@@ -1351,15 +1351,27 @@ class McnxApi:
                         break
                     time.sleep(0.05)
                 if rc is None or rc == 0:
-                    def _watch_playtime(p_ref, ver_ref, prof_ref, t0):
+                    def _watch_playtime(p_ref, ver_ref, prof_ref, t0, lpath, modded_flag, lang_ref):
                         try:
-                            p_ref.wait()
-                            mcnx_profiles.record_playtime(ver_ref, time.time() - t0, prof_ref)
-                            self._emit("playtime_updated", {"version": ver_ref, "profile": prof_ref})
+                            exit_code = p_ref.wait()
+                            elapsed = time.time() - t0
+                            if exit_code == 0 or elapsed >= 45.0:
+                                mcnx_profiles.record_playtime(ver_ref, elapsed, prof_ref)
+                                self._emit("playtime_updated", {"version": ver_ref, "profile": prof_ref})
+                            elif exit_code not in (0, None) and elapsed < 45.0:
+                                hint2, ev2 = mcnx_ui_kit.diagnose_launch_failure(lpath, MC_DIR, lang=lang_ref)
+                                if ev2:
+                                    self._log("Diagnóstico: %s" % ev2)
+                                cul2 = mcnx_profiles.detect_culprit_mod(lpath) if modded_flag else None
+                                is_pt = (lang_ref == "pt")
+                                msg2 = hint2 or (("O Minecraft fechou ao iniciar (código %s)." if is_pt else "Minecraft exited on start (code %s).") % exit_code)
+                                self._emit("play_error", {"message": msg2, "culprit_mod": cul2})
                         except Exception:
                             pass
                     threading.Thread(
-                        target=_watch_playtime, args=(proc, version, active_prof, started_at), daemon=True
+                        target=_watch_playtime,
+                        args=(proc, version, active_prof, started_at, log_path, bool(fabric_id or neoforge_id), snap["lang"]),
+                        daemon=True,
                     ).start()
                     break
                 tail = mcnx_ui_kit._read_tail(log_path)
