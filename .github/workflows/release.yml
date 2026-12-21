@@ -48,39 +48,8 @@ jobs:
         run: |
           $tag = $env:RELEASE_TAG
           $ver = $env:RELEASE_VER
-          $notes = @"
-          ## MCNX $tag — Official Release
-
-          **Fast, clutter-free, 100% open-source launcher for Minecraft: Java Edition on Windows** — created by [@istefanexo](https://github.com/istefanexo).
-
-          ### Why MCNX?
-          No forced slow intro and no bloated tabs. Pick your Java version or open the dedicated **Bedrock (Vanilla)** tab, click **Play**, and you're in — with automatic Fabric optimization and full control over your mods.
-
-          ### Overview & Highlights
-          - **1-Click Launch:** play **Minecraft: Java Edition** (1.12.2 to latest) with **Fabric + Optimization Mods** or pure **Vanilla**, plus a dedicated **Bedrock (Vanilla)** tab when Minecraft for Windows is installed
-          - **Instant Theme & What's New:** saved theme applied from the first frame, a **What's New** button in the sidebar (with a ``!`` badge) opening a simple changelog, and a **Light mode** for slower PCs
-          - **Auto-Optimization & Mod Manager:** curated Modrinth performance mods (SHA-512 verified + automatic conflict resolution), isolated per-version folders (``Mods Ver/``), 4-tab Content Manager (Mods, Shaders, Resource Packs, Worlds), Modrinth + CurseForge Explorer, and native Drag & Drop (``.jar``, ``.zip``, ``.mrpack``)
-          - **Quick Play & Backups:** 1-click launch into recent worlds & servers + 1-click ``.zip`` world backups
-          - **Auto-Java & JVM Tuning:** automatic official Eclipse Temurin JRE download (SHA-256) + Auto/ZGC/G1GC profiles
-          - **Modern UI & Themes (Edge WebView2):** Dark/Light mode with Windows 11 DWM sync, 3 built-in themes (*Sakura Anime*, *Tech Armor*, *Craft Emerald*), Custom Theme Creator, **Reduce animations** toggle, Skin Manager (Front & Back), English & Portuguese (BR)
-          - **Security:** Windows DPAPI fail-closed token storage, zero tokens in UI/logs, and local heuristic jar scanner
-          - **Branded Setup:** custom MCNX installer artwork, localized welcome/finish pages, desktop shortcut option and a one-click GitHub link
-          - **Open Source:** Apache License 2.0 (see ``LICENSE`` and ``NOTICE``)
-
-          ---
-
-          ### Resumo em Português (BR)
-          Launcher rápido, limpo e 100% código aberto para **Minecraft: Java Edition** no Windows — sem introdução demorada e sem interface poluída. Jogue em **1 clique** com otimização automática pelo Modrinth (Fabric + Sodium/Lithium/Iris), aba própria do **Minecraft Bedrock (Vanilla)**, controle total de mods/shaders/texturas/mundos, **Quick Play + Backups**, **Auto-Java oficial**, temas Claro/Escuro/personalizados aplicados já na abertura, seção **Novidades**, **Modo leve / Reduzir animações**, Skin frente/costas e tokens protegidos por **Windows DPAPI**.
-
-          ---
-
-          ### Downloads
-          - **``MCNX-Setup-$ver.exe``** — Standard Windows Setup Wizard (English / Portuguese BR, includes uninstaller)
-          - **``MCNX-Portable-$ver.zip``** — Portable edition (extract anywhere; stores all data in ``./MCNX-Data/``)
-          - **``SHA256SUMS.txt``** — Official SHA-256 checksums
-          "@
           $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
-          Set-Content -LiteralPath $notesFile -Value $notes -Encoding UTF8
+          python .\installer\extract_release_notes.py $tag $notesFile
 
           $files = @(
             "release\MCNX-Setup-$ver.exe",
