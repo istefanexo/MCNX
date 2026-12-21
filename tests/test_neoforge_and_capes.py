@@ -272,13 +272,23 @@ class TestCapesAndSkin3D(unittest.TestCase):
                 self.assertFalse((mods_root / "sodium-0.9.2.jar").is_file())
 
     def test_file_dialog_filters_are_valid_for_pywebview(self):
-        import webview.util as wu
-        for ft in (
+        filters = (
             "Minecraft Files (*.jar;*.zip;*.mrpack)",
             "All files (*.*)",
             "Modrinth Modpack (*.mrpack)",
             "Minecraft Skin PNG (*.png)",
-        ):
+        )
+        # Regra que o parse_file_type da pywebview exige; roda tambem no CI sem a lib instalada.
+        for ft in filters:
+            desc = ft.split("(", 1)[0]
+            self.assertTrue(desc.strip())
+            self.assertNotIn("/", desc)
+            self.assertTrue(ft.endswith(")"))
+        try:
+            import webview.util as wu
+        except Exception:
+            self.skipTest("pywebview nao instalado neste ambiente")
+        for ft in filters:
             desc, exts = wu.parse_file_type(ft)
             self.assertTrue(desc)
             self.assertTrue(exts)
