@@ -260,6 +260,29 @@ def list_neoforge_jars(mc_version):
     )
 
 
+def _dedupe_neoforge_dir(nf_dir, log=None):
+    """Remove versoes duplicadas do mesmo modId na pasta NeoForge, mantendo o jar mais recente."""
+    by_id = {}
+    for jf in sorted(nf_dir.glob("*.jar"), key=lambda p: (p.stat().st_mtime_ns, p.name), reverse=True):
+        if jf.is_symlink():
+            continue
+        try:
+            mid = _neoforge_mod_id_from_bytes(jf.read_bytes())
+        except Exception:
+            mid = None
+        if not mid:
+            continue
+        if mid in by_id:
+            try:
+                jf.unlink()
+                if log:
+                    log("  Duplicata NeoForge removida: %s (mantido %s)." % (jf.name, by_id[mid].name))
+            except OSError:
+                pass
+        else:
+            by_id[mid] = jf
+
+
 def sync_neoforge_mods_to_root(mc_version, log=None):
     """Guarda mods que estejam em .minecraft/mods no arquivo da versao atual e ativa
     somente os mods NeoForge de mc_version na raiz, sem misturar com mods Fabric."""
@@ -290,14 +313,30 @@ def sync_neoforge_mods_to_root(mc_version, log=None):
             except OSError:
                 pass
     elif cur == mc_version and cur_is_nf:
-        # Sincroniza jars novos colocados na raiz de volta para _neoforge
+        # Sincroniza apenas mods manuais novos da raiz (nao traz de volta versoes antigas do mesmo modId)
+        existing_ids = set()
+        for ef in list_neoforge_jars(mc_version):
+            try:
+                mid = _neoforge_mod_id_from_bytes(ef.read_bytes())
+                if mid:
+                    existing_ids.add(mid)
+            except Exception:
+                pass
         for jf in root_files:
             dst = nf_dir / jf.name
-            if not dst.exists():
-                try:
-                    shutil.copy2(str(jf), str(dst))
-                except OSError:
-                    pass
+            if dst.exists():
+                continue
+            try:
+                rmid = _neoforge_mod_id_from_bytes(jf.read_bytes())
+                if rmid and rmid in existing_ids:
+                    continue
+                shutil.copy2(str(jf), str(dst))
+                if rmid:
+                    existing_ids.add(rmid)
+            except OSError:
+                pass
+
+    _dedupe_neoforge_dir(nf_dir, log=log)
 
     # Limpa raiz e aplica os jars NeoForge da versao
     for jf in list(mcnx_core.root_jars().values()):

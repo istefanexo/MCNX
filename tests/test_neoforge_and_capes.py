@@ -246,6 +246,31 @@ class TestCapesAndSkin3D(unittest.TestCase):
         slim_sk = mcnx_skin.Skin(bytes(pix), 64, 64, False)
         self.assertEqual(mcnx_skin.detect_skin_variant(slim_sk), "slim")
 
+    def test_sync_neoforge_dedupes_same_mod_id(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            mods_root = root / "mods"
+            archive_root = mods_root / "Mods Ver"
+            state_file = root / "gui-mods-state.json"
+            mods_root.mkdir(parents=True)
+            nf_dir = archive_root / "26.3" / "_neoforge"
+            nf_dir.mkdir(parents=True)
+
+            old_jar = _make_jar_bytes({"META-INF/neoforge.mods.toml": '[[mods]]\nmodId="sodium"\nversion="0.9.2"\n'})
+            new_jar = _make_jar_bytes({"META-INF/neoforge.mods.toml": '[[mods]]\nmodId="sodium"\nversion="0.9.4"\n'})
+            (mods_root / "sodium-0.9.2.jar").write_bytes(old_jar)
+            (nf_dir / "sodium-0.9.4.jar").write_bytes(new_jar)
+
+            with mock.patch.object(mcnx_core, "MODS_ROOT", mods_root), \
+                 mock.patch.object(mcnx_core, "ARCHIVE_ROOT", archive_root), \
+                 mock.patch.object(mcnx_core, "STATE_FILE", state_file), \
+                 mock.patch.object(mcnx_core, "HOME", root):
+                mcnx_core.save_state({"current": "26.3", "current_loader": "neoforge"})
+                applied = mcnx_neoforge.sync_neoforge_mods_to_root("26.3")
+                self.assertEqual(applied, 1)
+                self.assertTrue((mods_root / "sodium-0.9.4.jar").is_file())
+                self.assertFalse((mods_root / "sodium-0.9.2.jar").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
