@@ -199,6 +199,26 @@ class TestCapesAndSkin3D(unittest.TestCase):
             self.assertTrue(p.is_file(), fn)
             self.assertIn("PackageVersion: 1.1.0", p.read_text(encoding="utf-8"))
 
+    def test_lean_curated_optimization_sets_and_explore_empty_query(self):
+        import mcnx_mods
+        import mcnx_modpacks
+        slugs = [s for s, _ in mcnx_mods.CURATED]
+        self.assertEqual(len(slugs), 6)
+        self.assertIn("sodium", slugs)
+        self.assertNotIn("immediatelyfast", slugs)
+        self.assertEqual(len(mcnx_neoforge.NEOFORGE_CURATED), 4)
+        self.assertIn("sodium", mcnx_neoforge.NEOFORGE_CURATED)
+
+        seen_urls = []
+        def fake_fetch(url):
+            seen_urls.append(url)
+            return {"hits": [{"project_id": "fo", "slug": "fabulously-optimized", "title": "Fabulously Optimized", "downloads": 99999}]}
+
+        hits = mcnx_modpacks.search_modpacks("", mc_version="1.21.4", sort_by="newest", loader="neoforge", fetcher=fake_fetch)
+        self.assertEqual(len(hits), 1)
+        self.assertIn("index=newest", seen_urls[0])
+        self.assertIn("neoforge", seen_urls[0])
+
 
 if __name__ == "__main__":
     unittest.main()

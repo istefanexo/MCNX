@@ -38,15 +38,8 @@ CURATED = [
     ("sodium", True),
     ("lithium", True),
     ("iris", True),
-    ("sodium-extra", False),
-    ("reeses-sodium-options", False),
     ("ferrite-core", False),
-    ("krypton", False),
-    ("immediatelyfast", False),
     ("entityculling", False),
-    ("dynamic-fps", False),
-    ("badoptimizations", False),
-    ("clumps", False),
 ]
 
 

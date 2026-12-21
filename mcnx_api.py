@@ -1237,6 +1237,15 @@ class McnxApi:
             installed_bases = {e["base"] for e in self._entries if e["installed"]}
             installed_bases.add(version)
             if neoforge_id:
+                def _nf_prog(done, tot, _slug=""):
+                    self._progress("determinate", done / max(1, tot),
+                                   ("Otimizando NeoForge (%d de %d)…" if pt else "Optimizing NeoForge (%d of %d)…") % (done, tot),
+                                   stage="mods")
+                self._progress("indeterminate", 0.0,
+                               "Verificando otimizações NeoForge…" if pt else "Checking NeoForge optimizations…", stage="mods")
+                mcnx_neoforge.ensure_neoforge_optimizations(
+                    version, log=self._log, allow_pre=snap["allow_pre"], progress_cb=_nf_prog
+                )
                 self._progress("indeterminate", 0.0,
                                "Preparando mods NeoForge…" if pt else "Preparing NeoForge mods…", stage="mods")
                 mcnx_neoforge.sync_neoforge_mods_to_root(version, log=self._log)
@@ -1805,15 +1814,22 @@ class McnxApi:
     # ------------------------------------------------------------------ #
     # Explorar (Modrinth + CurseForge: Mods, Shaders e Texturas)
     # ------------------------------------------------------------------ #
-    def search_catalog(self, query, base, source="all", project_type="mod"):
+    def search_catalog(self, query, base, source="all", project_type="mod", sort_by="downloads"):
         q = str(query or "").strip()
         if self._is_bedrock(base):
             return {"ok": False, "error": self._bedrock_msg("content"), "hits": []}
-        if not q:
-            return {"ok": True, "hits": []}
+        sort_val = str(sort_by or "downloads").lower()
+        if sort_val not in ("downloads", "relevance", "newest"):
+            sort_val = "downloads"
+        if not q and sort_val == "relevance":
+            sort_val = "downloads"
+        active_loader = str(mcnx_core.load_settings().get("mod_loader") or "fabric").lower()
+        mod_cat = "neoforge" if active_loader == "neoforge" else "fabric"
         if project_type == "modpack":
             try:
-                mp_hits = mcnx_modpacks.search_modpacks(q, mc_version=base, limit=18)
+                mp_hits = mcnx_modpacks.search_modpacks(
+                    q, mc_version=base, limit=18, sort_by=sort_val, loader=mod_cat
+                )
                 for h in mp_hits:
                     h["project_type"] = "modpack"
                 return {"ok": True, "hits": mp_hits}
@@ -1822,10 +1838,8 @@ class McnxApi:
                 return {"ok": True, "hits": []}
         is_bed = False
         ver_base = base
-        active_loader = str(mcnx_core.load_settings().get("mod_loader") or "fabric").lower()
-        mod_cat = "neoforge" if active_loader == "neoforge" else "fabric"
         hits = []
-        # 1) Modrinth (suporta mod, shader e resourcepack!)
+        # 1) Modrinth (suporta mod, shader e resourcepack; aceita query vazia para listar populares/recentes)
         if source in ("all", "modrinth") or project_type != "mod":
             try:
                 facets = [["project_type:" + project_type]]
@@ -1833,9 +1847,14 @@ class McnxApi:
                     facets.append(["categories:" + mod_cat])
                 if ver_base and mcnx_core._is_safe_version(ver_base):
                     facets.append(["versions:" + ver_base])
-                params = urllib.parse.urlencode({
-                    "query": q, "limit": "14", "facets": json.dumps(facets),
-                })
+                qparams = {
+                    "limit": "18",
+                    "index": sort_val,
+                    "facets": json.dumps(facets),
+                }
+                if q:
+                    qparams["query"] = q
+                params = urllib.parse.urlencode(qparams)
                 data = mcnx_mods.api("/search?" + params)
                 for h in (data.get("hits") or []):
                     hits.append({
@@ -1855,8 +1874,11 @@ class McnxApi:
         # 2) CurseForge (para mods)
         if project_type == "mod" and source in ("all", "curseforge") and mcnx_cf is not None:
             try:
-                # Bedrock: sem filtro de versao Java (game_version="" e rejeitado por mcnx_cf)
-                cf_hits = mcnx_cf.search_mods(q, game_version=(None if is_bed else base), limit=10)
+                cf_res = mcnx_cf.search_mods(
+                    q, game_version=(None if is_bed else base), limit=10,
+                    sort_by=sort_val, loader=mod_cat,
+                )
+                cf_hits = cf_res.get("hits", []) if isinstance(cf_res, dict) else (cf_res or [])
                 seen_titles = {h["title"].lower() for h in hits}
                 for h in cf_hits:
                     t_low = str(h.get("title") or "").lower()
@@ -1876,8 +1898,9 @@ class McnxApi:
             except Exception as exc:
                 self._log("Busca CurseForge falhou: %s" % exc)
 
-        hits.sort(key=lambda x: x["downloads"], reverse=True)
-        return {"ok": True, "hits": hits[:20]}
+        if sort_val == "downloads":
+            hits.sort(key=lambda x: x["downloads"], reverse=True)
+        return {"ok": True, "hits": hits[:24]}
 
     def install_catalog_item(self, hit, base):
         if self._is_bedrock(base):

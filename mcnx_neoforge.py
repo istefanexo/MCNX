@@ -15,6 +15,7 @@ import subprocess
 import time
 import urllib.parse
 import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import mcnx
@@ -321,6 +322,70 @@ def sync_neoforge_mods_to_root(mc_version, log=None):
     if log:
         log("Mods NeoForge prontos para %s (%d ativos)." % (mc_version, applied))
     return applied
+
+
+NEOFORGE_CURATED = [
+    "sodium",
+    "lithium",
+    "ferrite-core",
+    "entityculling",
+]
+_NF_OPT_STAMP = ".mcnx-nf-opt-stamp.json"
+_NF_OPT_TTL_SEC = 6 * 3600  # 6 horas
+
+
+def ensure_neoforge_optimizations(mc_version, log=None, allow_pre=False, progress_cb=None):
+    """Baixa os 4 mods essenciais de otimizacao NeoForge (Sodium, Lithium, FerriteCore,
+    Entity Culling) na primeira abertura ou apos 6h, sem travar o launch se algum faltar."""
+    log_fn = log or (lambda _m: None)
+    nf_dir = mods_dir(mc_version)
+    nf_dir.mkdir(parents=True, exist_ok=True)
+    stamp_path = nf_dir / _NF_OPT_STAMP
+    try:
+        if stamp_path.is_file():
+            st = json.loads(stamp_path.read_text(encoding="utf-8"))
+            if (
+                isinstance(st, dict)
+                and st.get("version") == mc_version
+                and (time.time() - float(st.get("ts") or 0)) < _NF_OPT_TTL_SEC
+            ):
+                log_fn("Otimizacoes NeoForge da %s ja conferidas recentemente." % mc_version)
+                return []
+    except Exception:
+        pass
+
+    slugs = list(NEOFORGE_CURATED)
+    log_fn("Verificando %d mods essenciais de otimizacao NeoForge para %s..." % (len(slugs), mc_version))
+    installed = []
+    done = 0
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futs = {
+            pool.submit(download_neoforge_mod, s, mc_version, nf_dir, log_fn, allow_pre): s
+            for s in slugs
+        }
+        for fut in as_completed(futs):
+            slug = futs[fut]
+            done += 1
+            if progress_cb:
+                try:
+                    progress_cb(done, len(slugs), slug)
+                except Exception:
+                    pass
+            try:
+                res = fut.result()
+                if res:
+                    installed.append(Path(res))
+            except Exception as exc:
+                log_fn("  %s (NeoForge): pulado (%s)" % (slug, exc))
+
+    try:
+        mcnx_core._atomic_write_text(
+            stamp_path,
+            json.dumps({"version": mc_version, "ts": time.time(), "slugs": slugs}, indent=2),
+        )
+    except Exception:
+        pass
+    return installed
 
 
 def download_neoforge_mod(slug, game_version, dest_dir=None, log=None, allow_pre=False):

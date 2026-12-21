@@ -366,12 +366,9 @@ def verify_file(file_info, raw_bytes, loader="fabric"):
     return actual
 
 
-def search_mods(query, game_version=None, limit=12, allow_pre=None):
-    """Busca mods (sortField=2 = popularidade). Sem requests extras por hit: o badge
-    'available' vem de latestFilesIndexes (Fabric + versao + canal); a instalacao revalida."""
+def search_mods(query="", game_version=None, limit=12, allow_pre=None, sort_by="downloads", loader="fabric"):
+    """Busca mods no CurseForge (aceita query vazia para listar populares/recentes)."""
     q = query.strip() if isinstance(query, str) else ""
-    if not q:
-        return {"hits": [], "fallback": False}
     try:
         limit = int(limit)
     except Exception:
@@ -383,15 +380,21 @@ def search_mods(query, game_version=None, limit=12, allow_pre=None):
         if not _VERSION_RE.match(gv):
             raise ValueError("game_version invalida")
         base = gv
+    sby = str(sort_by or "downloads").lower()
+    # CurseForge sortField: 2=Popularity, 3=LastUpdated, 6=TotalDownloads
+    sort_field = 3 if sby == "newest" else (2 if sby == "relevance" else 6)
+    ltype = LOADER_NEOFORGE if str(loader or "").lower() == "neoforge" else LOADER_FABRIC
     params = {
         "gameId": GAME_ID,
         "classId": CLASS_MODS,
-        "sortField": 2,
+        "modLoaderType": ltype,
+        "sortField": sort_field,
         "sortOrder": "desc",
         "pageSize": limit,
         "index": 0,
-        "searchFilter": q,
     }
+    if q:
+        params["searchFilter"] = q
     if base is not None:
         params["gameVersion"] = base
     data = api("/mods/search?" + urllib.parse.urlencode(params))

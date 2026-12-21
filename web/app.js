@@ -148,6 +148,9 @@
       capes_none: "Sem capa",
       capes_empty: "Nenhuma capa encontrada nesta conta Microsoft.",
       capes_login_hint: "Conecte sua conta Microsoft (fora do modo Offline) para ver e trocar suas capas.",
+      sort_downloads: "Populares",
+      sort_relevance: "Relevância",
+      sort_newest: "Recentes",
     },
     en: {
       subtitle: "Minecraft without launcher", nav_play: "Play", nav_content: "Content",
@@ -293,6 +296,9 @@
       capes_none: "No cape",
       capes_empty: "No capes found on this Microsoft account.",
       capes_login_hint: "Sign in with Microsoft (outside Offline mode) to view and switch your capes.",
+      sort_downloads: "Popular",
+      sort_relevance: "Relevance",
+      sort_newest: "Newest",
     },
   };
 
@@ -302,6 +308,8 @@
     contentFilter: "",
     exploreType: "mod",
     exploreSrc: "all",
+    exploreSort: "downloads",
+    exploreLoadedKey: "",
     verCat: "all",
     settings: {
       lang: "pt", memory_gb: 4, close_on_launch: true, allow_pre: false,
@@ -549,6 +557,7 @@
     $("topbar-title").textContent = titles[name] || "MCNX";
     if (name === "bedrock") renderBedrockView();
     if (name === "content") refreshContent();
+    if (name === "explore") ensureExploreLoaded();
     if (name === "skin") {
       refreshSkin();
       if (window.__MCNX_FEATURES && window.__MCNX_FEATURES.onSkinViewOpen) window.__MCNX_FEATURES.onSkinViewOpen();
@@ -1205,14 +1214,25 @@
   }
 
   // ---- EXPLORAR ----
-  async function runExploreSearch() {
-    const q = ($("explore-query").value || "").trim();
-    if (!q) return;
-    const list = $("explore-list");
-    list.innerHTML = `<div class="empty-state">${S.settings.lang === "pt" ? "Buscando…" : "Searching…"}</div>`;
+  function ensureExploreLoaded() {
     const e = selectedEntry();
     const base = e ? e.base : "";
-    const res = await api().search_catalog(q, base, S.exploreSrc, S.exploreType);
+    const loader = activeLoader();
+    const key = `${base}|${loader}|${S.exploreType}|${S.exploreSrc}|${S.exploreSort}`;
+    if (S.exploreLoadedKey !== key) {
+      runExploreSearch();
+    }
+  }
+
+  async function runExploreSearch() {
+    const q = ($("explore-query").value || "").trim();
+    const list = $("explore-list");
+    list.innerHTML = `<div class="empty-state">${S.settings.lang === "pt" ? "Carregando…" : "Loading…"}</div>`;
+    const e = selectedEntry();
+    const base = e ? e.base : "";
+    const sortBy = S.exploreSort || "downloads";
+    S.exploreLoadedKey = `${base}|${activeLoader()}|${S.exploreType}|${S.exploreSrc}|${sortBy}`;
+    const res = await api().search_catalog(q, base, S.exploreSrc, S.exploreType, sortBy);
     list.innerHTML = "";
     const hits = (res && res.hits) || [];
     if (!hits.length) {
@@ -1782,12 +1802,21 @@
         S.exploreType = b.dataset.ptype;
         document.querySelectorAll("#explore-type button").forEach((x) => x.classList.toggle("active", x === b));
         $("explore-source").style.display = S.exploreType === "mod" ? "inline-flex" : "none";
+        runExploreSearch();
+      };
+    });
+    document.querySelectorAll("#explore-sort button").forEach((b) => {
+      b.onclick = () => {
+        S.exploreSort = b.dataset.sort || "downloads";
+        document.querySelectorAll("#explore-sort button").forEach((x) => x.classList.toggle("active", x === b));
+        runExploreSearch();
       };
     });
     document.querySelectorAll("#explore-source button").forEach((b) => {
       b.onclick = () => {
         S.exploreSrc = b.dataset.src;
         document.querySelectorAll("#explore-source button").forEach((x) => x.classList.toggle("active", x === b));
+        runExploreSearch();
       };
     });
     $("btn-explore-go").onclick = runExploreSearch;

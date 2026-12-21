@@ -25,17 +25,25 @@ MODRINTH_PROJECT_VERSIONS = "https://api.modrinth.com/v2/project/%s/version"
 ALLOWED_MRPACK_HOSTS = {"cdn.modrinth.com", "cdn-raw.modrinth.com"}
 
 
-def search_modpacks(query, mc_version=None, limit=18, fetcher=None):
-    """Busca modpacks Fabric no Modrinth compativeis com a versao (opcional)."""
+def search_modpacks(query="", mc_version=None, limit=18, fetcher=None, sort_by="downloads", loader="fabric"):
+    """Busca modpacks no Modrinth compativeis com a versao e loader (aceita query vazia)."""
     q = str(query or "").strip()
-    facets = [["project_type:modpack"], ["categories:fabric"]]
+    cat = "neoforge" if str(loader or "").lower() == "neoforge" else "fabric"
+    facets = [["project_type:modpack"], ["categories:" + cat]]
     if mc_version and mcnx_core._is_safe_version(mc_version):
         facets.append(["versions:%s" % mc_version])
+    idx = str(sort_by or "downloads").lower()
+    if idx not in ("downloads", "relevance", "newest", "updated"):
+        idx = "downloads"
+    if not q and idx == "relevance":
+        idx = "downloads"
     params = {
-        "query": q,
         "limit": str(max(1, min(30, int(limit or 18)))),
+        "index": idx,
         "facets": json.dumps(facets),
     }
+    if q:
+        params["query"] = q
     url = MODRINTH_SEARCH + "?" + urllib.parse.urlencode(params)
     data = fetcher(url) if fetcher else mcnx.http(
         url, headers={"User-Agent": "MCNX/%s" % getattr(mcnx, "LAUNCHER_VERSION", "1.1.0")},
