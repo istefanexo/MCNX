@@ -35,6 +35,8 @@ import mcnx_cf
 import mcnx_skin
 import mcnx_ui_kit
 import mcnx_updater
+import mcnx_profiles
+import mcnx_modpacks
 import mcnx_v3
 
 HERE = Path(__file__).resolve().parent
@@ -754,7 +756,7 @@ class McnxApi:
         threading.Thread(target=self._bg_sync_avatar, daemon=True).start()
         self._log("MCNX pronto. %d versões listadas." % len(entries))
         return {
-            "app_version": getattr(mcnx, "LAUNCHER_VERSION", "1.0.2"),
+            "app_version": getattr(mcnx, "LAUNCHER_VERSION", "1.1.0"),
             "portable": bool(getattr(mcnx, "IS_PORTABLE", False)),
             "settings": st,
             "max_ram_gb": int(mcnx_core._total_ram_gb()),
@@ -1260,8 +1262,10 @@ class McnxApi:
 
             # Abrir Minecraft (se sair na hora por conflito de mods, repara e tenta de novo 1x)
             launch_retry = 0
+            active_prof = mcnx_profiles.get_active_profile(version)
             while True:
                 self._progress("indeterminate", 0.0, "Abrindo Minecraft…" if pt else "Opening Minecraft…", stage="launch")
+                started_at = time.time()
                 proc, log_path = mcnx_core.launch_process(final_id, dict(account), options, "gui-launch")
                 self._log("Minecraft %s iniciado%s." % (version, " (Fabric)" if fabric_id else " (Vanilla)"))
                 deadline = time.time() + 1.0
@@ -1272,6 +1276,16 @@ class McnxApi:
                         break
                     time.sleep(0.05)
                 if rc is None or rc == 0:
+                    def _watch_playtime(p_ref, ver_ref, prof_ref, t0):
+                        try:
+                            p_ref.wait()
+                            mcnx_profiles.record_playtime(ver_ref, time.time() - t0, prof_ref)
+                            self._emit("playtime_updated", {"version": ver_ref, "profile": prof_ref})
+                        except Exception:
+                            pass
+                    threading.Thread(
+                        target=_watch_playtime, args=(proc, version, active_prof, started_at), daemon=True
+                    ).start()
                     break
                 tail = mcnx_ui_kit._read_tail(log_path)
                 mod_issue = any(k in tail for k in ("Incompatible mods found", "ModResolutionException",
@@ -1287,8 +1301,9 @@ class McnxApi:
                 hint, ev = mcnx_ui_kit.diagnose_launch_failure(log_path, MC_DIR, lang=snap["lang"])
                 if ev:
                     self._log("Diagnóstico: %s" % ev)
+                culprit = mcnx_profiles.detect_culprit_mod(log_path) if fabric_id else None
                 msg = hint or (("O Minecraft fechou ao iniciar (código %s)." if pt else "Minecraft exited on start (code %s).") % rc)
-                self._emit("play_error", {"message": msg})
+                self._emit("play_error", {"message": msg, "culprit_mod": culprit})
                 self._progress("hidden", 0.0, "")
                 return
 
@@ -1721,6 +1736,15 @@ class McnxApi:
             return {"ok": False, "error": self._bedrock_msg("content"), "hits": []}
         if not q:
             return {"ok": True, "hits": []}
+        if project_type == "modpack":
+            try:
+                mp_hits = mcnx_modpacks.search_modpacks(q, mc_version=base, limit=18)
+                for h in mp_hits:
+                    h["project_type"] = "modpack"
+                return {"ok": True, "hits": mp_hits}
+            except Exception as exc:
+                self._log("Busca Modpacks falhou: %s" % exc)
+                return {"ok": True, "hits": []}
         is_bed = False
         ver_base = base
         hits = []
@@ -1789,6 +1813,13 @@ class McnxApi:
         src = hit.get("source") or "modrinth"
         allow_pre = bool(mcnx_core.load_settings().get("allow_pre"))
         try:
+            if ptype == "modpack" and src == "modrinth":
+                pid = hit.get("id") or hit.get("slug")
+                res = mcnx_modpacks.install_modpack_from_modrinth(
+                    pid, base, title=hit.get("title") or pid, log=self._log
+                )
+                self._emit("manifest_updated", {"entries": self._enrich_entries(self._build_entries_local())})
+                return res
             if ptype in ("shader", "resourcepack") and src == "modrinth":
                 slug = hit.get("slug") or hit.get("id")
                 qpath = "/project/%s/version?game_versions=%s" % (
@@ -1874,6 +1905,65 @@ class McnxApi:
             })
             return
         self._skin_cache.update({"skin": mcnx_skin.default_skin(), "raw": None, "variant": "classic", "name": "", "source": "none"})
+
+    def list_profiles(self, base):
+        try:
+            if not base or not mcnx_core._is_safe_version(base):
+                return {"ok": False, "profiles": [], "playtime_text": ""}
+            lang = mcnx_core.load_settings().get("lang", "pt")
+            profs = mcnx_profiles.list_profiles(base, lang=lang)
+            active = mcnx_profiles.get_active_profile(base)
+            pt = mcnx_profiles.get_playtime(base, active)
+            return {
+                "ok": True,
+                "profiles": profs,
+                "active": active,
+                "playtime_sec": pt.get("seconds", 0),
+                "playtime_text": mcnx_profiles.format_playtime(pt.get("seconds", 0), lang=lang),
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)[:140], "profiles": []}
+
+    def create_profile(self, base, name, copy_current=False):
+        if self._busy:
+            return {"ok": False, "error": "Operação em andamento."}
+        try:
+            prof = mcnx_profiles.create_profile(base, name, copy_from_active=bool(copy_current))
+            mcnx_profiles.activate_profile_mods(base, prof["id"], log=self._log)
+            self._emit("manifest_updated", {"entries": self._enrich_entries(self._build_entries_local())})
+            return {"ok": True, "profile": prof}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)[:140]}
+
+    def select_profile(self, base, profile_id):
+        if self._busy:
+            return {"ok": False, "error": "Operação em andamento."}
+        try:
+            res = mcnx_profiles.activate_profile_mods(base, profile_id, log=self._log)
+            self._emit("manifest_updated", {"entries": self._enrich_entries(self._build_entries_local())})
+            return {"ok": True, **res}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)[:140]}
+
+    def delete_profile(self, base, profile_id):
+        if self._busy:
+            return {"ok": False, "error": "Operação em andamento."}
+        try:
+            mcnx_profiles.delete_profile(base, profile_id)
+            self._emit("manifest_updated", {"entries": self._enrich_entries(self._build_entries_local())})
+            return {"ok": True}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)[:140]}
+
+    def disable_culprit_mod(self, base, jar_name):
+        if self._busy:
+            return {"ok": False, "error": "Operação em andamento."}
+        try:
+            res = mcnx_profiles.disable_culprit_mod(base, jar_name, log=self._log)
+            self._emit("manifest_updated", {"entries": self._enrich_entries(self._build_entries_local())})
+            return res
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)[:140]}
 
     def get_skin_state(self):
         sc = self._skin_cache

@@ -129,6 +129,17 @@
       upd_err: "Não foi possível baixar a atualização.",
       auto_update_label: "Verificar atualizações automaticamente",
       auto_update_hint: "Avisa quando sair uma nova versão do MCNX no GitHub.",
+      tab_modpacks: "Modpacks",
+      chip_modpacks: "📦 Modpacks FPS",
+      profile_label: "Perfil",
+      profile_new: "Novo perfil",
+      profile_new_title: "Criar perfil isolado",
+      profile_name_ph: "Ex.: Survival, PvP, Técnico…",
+      profile_copy_mods: "Copiar mods do perfil atual",
+      profile_create_btn: "Criar perfil",
+      profile_del_title: "Excluir perfil",
+      fix_culprit_btn: "Desativar {jar} e abrir",
+      playtime_suffix: "jogadas",
     },
     en: {
       subtitle: "Minecraft without launcher", nav_play: "Play", nav_content: "Content",
@@ -255,6 +266,17 @@
       upd_err: "Could not download the update.",
       auto_update_label: "Check for updates automatically",
       auto_update_hint: "Notifies you when a new MCNX release is available on GitHub.",
+      tab_modpacks: "Modpacks",
+      chip_modpacks: "📦 FPS Modpacks",
+      profile_label: "Profile",
+      profile_new: "New profile",
+      profile_new_title: "Create isolated profile",
+      profile_name_ph: "e.g., Survival, PvP, Technical…",
+      profile_copy_mods: "Copy mods from current profile",
+      profile_create_btn: "Create profile",
+      profile_del_title: "Delete profile",
+      fix_culprit_btn: "Disable {jar} & launch",
+      playtime_suffix: "played",
     },
   };
 
@@ -357,6 +379,17 @@
 
   // Novidades em linguagem de usuario comum; ordem: mais recente primeiro.
   const NEWS = [
+    {
+      date: "20/12/2026",
+      version: { pt: "v1.1.0", en: "v1.1.0" },
+      title: { pt: "Perfis isolados, Modpacks em 1 clique e Crash-Fix", en: "Isolated profiles, 1-click Modpacks & Crash-Fix" },
+      items: [
+        { type: "new", pt: "Perfis isolados por versão (ex.: Survival, PvP, Técnico): troque de conjunto de mods em 1 clique sem perder a simplicidade da Home.", en: "Isolated per-version profiles (e.g., Survival, PvP, Technical): switch mod sets in 1 click while keeping the Home clean." },
+        { type: "new", pt: "Nova aba Modpacks no Explorar: busque e instale pacotes .mrpack do Modrinth (ex.: Fabulously Optimized) em um perfil próprio com 1 clique.", en: "New Modpacks tab in Explore: search and install Modrinth .mrpack packs (e.g., Fabulously Optimized) into a dedicated profile in 1 click." },
+        { type: "new", pt: "Cura de crash em 1 clique: quando um mod quebrar o jogo ao abrir, o MCNX identifica o .jar culpado e oferece o botão \"Desativar e abrir\".", en: "1-click crash fix: when a mod crashes Minecraft on startup, MCNX identifies the culprit .jar and offers a \"Disable & launch\" button." },
+        { type: "new", pt: "Tempo jogado registrado automaticamente por versão/perfil (zero consumo durante o jogo) e auto-update in-app com barra de progresso e SHA-256.", en: "Automatic per-version/profile playtime tracking (zero overhead in-game) plus SHA-256 verified in-app auto-updater with progress bar." },
+      ],
+    },
     {
       date: "20/12/2026",
       version: { pt: "v1.0.2", en: "v1.0.2" },
@@ -616,6 +649,9 @@
     if (skinName) {
       const nm = (S.account && S.account.name) || (S.settings.lang === "pt" ? "Jogador" : "Player");
       skinName.textContent = nm;
+    }
+    if (window.__MCNX_FEATURES && window.__MCNX_FEATURES.onVersionChange) {
+      window.__MCNX_FEATURES.onVersionChange();
     }
   }
 
@@ -1177,7 +1213,12 @@
         if (r && r.ok) {
           b.textContent = tr("installed_tag");
           b.className = "btn btn-sm";
-          showToast(`${h.title} instalado!`, "ok");
+          if (h.project_type === "modpack") {
+            showToast(`${h.title} (${r.installed_count || 0} mods) instalado no perfil!`, "ok");
+            if (window.__MCNX_FEATURES && window.__MCNX_FEATURES.refreshProfiles) window.__MCNX_FEATURES.refreshProfiles();
+          } else {
+            showToast(`${h.title} instalado!`, "ok");
+          }
         } else {
           b.disabled = false;
           b.textContent = tr("install_btn");
@@ -1446,12 +1487,15 @@
           fill.style.width = "100%";
         }
       }
+    } else if (evt.type === "playtime_updated") {
+      if (window.__MCNX_FEATURES && window.__MCNX_FEATURES.onPlaytimeUpdated) window.__MCNX_FEATURES.onPlaytimeUpdated();
     } else if (evt.type === "play_error") {
       const ban = $("error-banner");
       const bBan = $("bedrock-error-banner");
       if (!evt.data) {
         ban.classList.remove("visible");
         if (bBan) bBan.classList.remove("visible");
+        if (window.__MCNX_FEATURES && window.__MCNX_FEATURES.onPlayError) window.__MCNX_FEATURES.onPlayError(null);
         return;
       }
       const msg = d.message || "Erro ao iniciar.";
@@ -1466,6 +1510,7 @@
         ban.classList.add("visible");
         if (bBan) bBan.classList.remove("visible");
         $("console-box").style.display = "block";
+        if (window.__MCNX_FEATURES && window.__MCNX_FEATURES.onPlayError) window.__MCNX_FEATURES.onPlayError(d);
       }
     } else if (evt.type === "manifest_updated") {
       applyEntriesPayload(d);
@@ -2095,6 +2140,19 @@
       }
     } catch (e) {}
   }
+
+  window.__MCNX_APP = {
+    S, tr, api, showToast, selectedEntry, launchGame, renderPlayHero,
+    refreshEntries: async () => {
+      try {
+        const b = await api().get_bootstrap();
+        if (b && Array.isArray(b.entries)) {
+          S.entries = b.entries;
+          renderPlayHero();
+        }
+      } catch (e) {}
+    },
+  };
 
   if (window.pywebview && window.pywebview.api) init();
   else window.addEventListener("pywebviewready", init);

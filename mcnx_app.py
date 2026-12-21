@@ -34,7 +34,7 @@ import mcnx_ui_kit
 import mcnx_core
 from mcnx_api import McnxApi, _resource_path
 
-__version__ = getattr(mcnx, "LAUNCHER_VERSION", "1.0.2")
+__version__ = getattr(mcnx, "LAUNCHER_VERSION", "1.1.0")
 
 
 def _apply_dwm_to_webview_window(window, dark=True, border_hex=None):
@@ -629,7 +629,7 @@ def _selftest():
         info["has_web"] = idx.is_file()
         if not info["has_web"]:
             raise RuntimeError("web/index.html ausente no pacote")
-        for rel in ("web/app.js", "web/theme.js", "web/style.css", "web/loading.html"):
+        for rel in ("web/app.js", "web/features.js", "web/theme.js", "web/style.css", "web/loading.html"):
             if not _resource_path(rel).is_file():
                 raise RuntimeError("%s ausente no pacote" % rel)
         api = McnxApi()

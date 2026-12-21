@@ -11,6 +11,7 @@ ROOT = os.path.abspath(SPECPATH)
 datas = [
     (os.path.join(ROOT, 'web', 'index.html'), 'web'),
     (os.path.join(ROOT, 'web', 'app.js'), 'web'),
+    (os.path.join(ROOT, 'web', 'features.js'), 'web'),
     (os.path.join(ROOT, 'web', 'style.css'), 'web'),
     (os.path.join(ROOT, 'web', 'theme.js'), 'web'),
     (os.path.join(ROOT, 'web', 'loading.html'), 'web'),
@@ -31,6 +32,7 @@ binaries += collect_dynamic_libs('pythonnet')
 hiddenimports = [
     'mcnx_api', 'mcnx_core', 'mcnx', 'mcnx_mods', 'mcnx_cf', 'mcnx_scan',
     'mcnx_skin', 'mcnx_ui_kit', 'mcnx_v3', 'mcnx_bedrock', 'mcnx_updater',
+    'mcnx_profiles', 'mcnx_modpacks',
     'webview.platforms.winforms', 'webview.platforms.edgechromium',
     'clr', 'pythonnet', 'clr_loader', 'cffi', 'bottle', 'proxy_tools',
 ]

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 istefanexo (https://github.com/istefanexo)
-# Builds MCNX.exe, MCNX-Setup-1.0.2.exe, MCNX-Portable-1.0.2.zip, and SHA256SUMS.txt
+# Builds MCNX.exe, MCNX-Setup-1.1.0.exe, MCNX-Portable-1.1.0.zip, and SHA256SUMS.txt
 
 param(
-    [string]$Version = "1.0.2"
+    [string]$Version = "1.1.0"
 )
 
 $ErrorActionPreference = "Stop"

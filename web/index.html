@@ -16,7 +16,7 @@
       <div class="brand pywebview-drag-region">
         <img id="brand-logo" alt="MCNX" />
         <div>
-          <div class="brand-name">MCNX <span class="ver-pill" id="brand-ver">v1.0.2</span><span class="ver-pill port" id="brand-portable" style="display:none" data-i18n="portable_badge">Portátil</span></div>
+          <div class="brand-name">MCNX <span class="ver-pill" id="brand-ver">v1.1.0</span><span class="ver-pill port" id="brand-portable" style="display:none" data-i18n="portable_badge">Portátil</span></div>
           <div class="brand-sub" data-i18n="subtitle">Minecraft sem launcher</div>
         </div>
       </div>
@@ -114,6 +114,14 @@
                 </div>
               </button>
 
+              <div class="profile-bar" id="home-profile-bar" style="display:none">
+                <span class="profile-bar-lbl" data-i18n="profile_label">Perfil</span>
+                <select class="profile-select" id="home-profile-select" aria-label="Perfil"></select>
+                <button class="btn btn-sm btn-ghost profile-icon-btn" id="btn-profile-new" type="button" data-i18n-title="profile_new" title="Novo perfil">+</button>
+                <button class="btn btn-sm btn-danger-ghost profile-icon-btn" id="btn-profile-del" type="button" style="display:none" data-i18n-title="profile_del_title" title="Excluir perfil">✕</button>
+                <span class="playtime-pill" id="home-playtime-pill" style="display:none"></span>
+              </div>
+
               <button class="btn btn-primary btn-play" id="btn-play" disabled>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
                 <span id="btn-play-label" data-i18n="working">Preparando…</span>
@@ -133,7 +141,8 @@
 
               <div class="error-banner" id="error-banner">
                 <div class="error-msg" id="error-msg"></div>
-                <div style="display:flex; gap:6px; flex-shrink:0">
+                <div style="display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap">
+                  <button class="btn btn-sm btn-primary" id="btn-fix-culprit" style="display:none"></button>
                   <button class="btn btn-sm" id="btn-copy-err" data-i18n="copy_error">Copiar erro</button>
                   <button class="btn btn-sm btn-primary" id="btn-retry" data-i18n="retry">Tentar novamente</button>
                 </div>
@@ -242,6 +251,7 @@
             <input class="search-input" id="explore-query" placeholder="Buscar mods, shaders ou texturas…" />
             <div class="segmented" id="explore-type">
               <button data-ptype="mod" class="active" data-i18n="tab_mods">Mods</button>
+              <button data-ptype="modpack" data-i18n="tab_modpacks">Modpacks</button>
               <button data-ptype="shader" data-i18n="tab_shaders">Shaders</button>
               <button data-ptype="resourcepack" data-i18n="tab_packs">Texturas</button>
             </div>
@@ -254,6 +264,7 @@
           </div>
           <div class="quick-chips" id="explore-chips">
             <button class="chip-btn" data-q="sodium" data-t="mod" data-i18n="chip_fps">⚡ Otimização FPS</button>
+            <button class="chip-btn" data-q="fabulously optimized" data-t="modpack" data-i18n="chip_modpacks">📦 Modpacks FPS</button>
             <button class="chip-btn" data-q="complementary" data-t="shader" data-i18n="chip_shaders">✨ Shaders Populares</button>
             <button class="chip-btn" data-q="xaero" data-t="mod" data-i18n="chip_map">🗺️ Minimapa</button>
             <button class="chip-btn" data-q="zoomify" data-t="mod" data-i18n="chip_qol">🔍 Zoom & QoL</button>
@@ -523,6 +534,27 @@
     </div>
   </div>
 
+  <!-- Modal: Novo Perfil da Versão -->
+  <div class="modal-backdrop" id="modal-profile">
+    <div class="modal" style="width:390px" role="dialog" aria-modal="true">
+      <div class="row-between">
+        <div style="font-size:15px; font-weight:700" data-i18n="profile_new_title">Novo perfil</div>
+        <button class="win-btn" id="btn-close-profile" aria-label="Fechar">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; margin:6px 0">
+        <input class="search-input" id="profile-name-input" maxlength="40" data-i18n-ph="profile_name_ph" placeholder="Ex.: Survival, PvP, Técnico…" />
+        <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--txt-2); cursor:pointer">
+          <input type="checkbox" id="profile-copy-check" />
+          <span data-i18n="profile_copy_mods">Copiar mods do perfil atual</span>
+        </label>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px">
+        <button class="btn btn-sm" id="btn-profile-cancel" data-i18n="cancel">Cancelar</button>
+        <button class="btn btn-sm btn-primary" id="btn-profile-save" data-i18n="profile_create_btn">Criar perfil</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Atualização do MCNX (Auto-Update) -->
   <div class="modal-backdrop" id="modal-update">
     <div class="modal" style="width:430px" role="dialog" aria-modal="true">
@@ -632,5 +664,6 @@
   <div class="win-resize edge-se" data-resize="bottom-right"></div>
 
   <script src="app.js"></script>
+  <script src="features.js"></script>
 </body>
 </html>
