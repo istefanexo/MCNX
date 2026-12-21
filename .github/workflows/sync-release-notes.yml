@@ -1,0 +1,62 @@
+name: Sync Release Notes
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'CHANGELOG.md'
+      - 'installer/extract_release_notes.py'
+      - '.github/workflows/sync-release-notes.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Update published GitHub Release notes from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, tempfile
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, "installer")
+          import extract_release_notes as ern
+
+          out = subprocess.check_output(["gh", "release", "list", "--limit", "30", "--json", "tagName"], text=True)
+          releases = json.loads(out)
+          for rel in releases:
+              tag = rel.get("tagName") or ""
+              if not tag.startswith("v"):
+                  continue
+              if not ern.extract_section(tag):
+                  print(f"Skipping {tag}: no section in CHANGELOG.md")
+                  continue
+              notes = ern.build_release_notes(tag)
+              with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".md", delete=False) as tf:
+                  tf.write(notes)
+                  tmp = tf.name
+              try:
+                  subprocess.run(
+                      ["gh", "release", "edit", tag, "--title", f"MCNX {tag}", "--notes-file", tmp],
+                      check=True,
+                  )
+                  print(f"Updated release notes for {tag}")
+              finally:
+                  Path(tmp).unlink(missing_ok=True)
+          PY
