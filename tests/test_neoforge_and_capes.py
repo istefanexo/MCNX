@@ -294,6 +294,27 @@ class TestCapesAndSkin3D(unittest.TestCase):
             self.assertTrue(desc)
             self.assertTrue(exts)
 
+    def test_shortcut_status_and_remove(self):
+        import os
+        import mcnx_api
+        with tempfile.TemporaryDirectory() as td:
+            desk = Path(td)
+            with mock.patch.dict(os.environ, {"MCNX_SHORTCUT_DESKTOP_DIR": str(desk), "MCNX_SHORTCUT_PROGRAMS_DIR": str(desk / "prog")}):
+                api = mcnx_api.McnxApi()
+                st0 = api.get_shortcut_status("26.3", "fabric")
+                self.assertTrue(st0["ok"])
+                self.assertFalse(st0["exists"])
+                lnk = desk / "Minecraft 26.3.lnk"
+                lnk.write_bytes(b"lnk")
+                st1 = api.get_shortcut_status("26.3", "fabric")
+                self.assertTrue(st1["exists"])
+                self.assertTrue(st1["desktop"])
+                rem = api.remove_shortcut("26.3", "fabric")
+                self.assertTrue(rem["ok"])
+                self.assertFalse(lnk.exists())
+                st2 = api.get_shortcut_status("26.3", "fabric")
+                self.assertFalse(st2["exists"])
+
 
 if __name__ == "__main__":
     unittest.main()

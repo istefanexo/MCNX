@@ -523,6 +523,56 @@ class McnxApi:
         except Exception as exc:
             return {"ok": False, "error": str(exc)[:120]}
 
+    def _shortcut_name(self, base, mode="fabric"):
+        if mode not in ("fabric", "neoforge", "vanilla"):
+            mode = "fabric"
+        safe_base = re.sub(r'[<>:"/\\|?*]+', "_", str(base)).strip() or "Java"
+        suffix = " (Vanilla)" if mode == "vanilla" else (" (NeoForge)" if mode == "neoforge" else "")
+        return "Minecraft %s%s.lnk" % (safe_base, suffix)
+
+    def _shortcut_paths(self, base, mode="fabric"):
+        name = self._shortcut_name(base, mode)
+        desk_dir = _known_folder(0x0010, "MCNX_SHORTCUT_DESKTOP_DIR")
+        start_dir = _known_folder(0x0002, "MCNX_SHORTCUT_PROGRAMS_DIR")
+        return {
+            "name": name,
+            "desktop": (desk_dir / name) if desk_dir else None,
+            "startmenu": (start_dir / "MCNX" / name) if start_dir else None,
+        }
+
+    def get_shortcut_status(self, base, mode="fabric"):
+        """Verifica se o atalho da versao/modo ja existe na Area de trabalho ou Menu Iniciar."""
+        if not mcnx_core._is_safe_version(base):
+            return {"ok": False, "exists": False, "desktop": False, "startmenu": False, "name": ""}
+        info = self._shortcut_paths(base, mode)
+        desk_ok = bool(info["desktop"] and info["desktop"].is_file())
+        start_ok = bool(info["startmenu"] and info["startmenu"].is_file())
+        return {
+            "ok": True,
+            "exists": desk_ok or start_ok,
+            "desktop": desk_ok,
+            "startmenu": start_ok,
+            "name": info["name"],
+        }
+
+    def remove_shortcut(self, base, mode="fabric"):
+        """Remove o atalho .lnk da versao/modo da Area de trabalho e/ou Menu Iniciar."""
+        if not mcnx_core._is_safe_version(base):
+            return {"ok": False, "error": "Versão inválida."}
+        info = self._shortcut_paths(base, mode)
+        removed = []
+        for key in ("desktop", "startmenu"):
+            p = info.get(key)
+            if p and p.is_file():
+                try:
+                    p.unlink()
+                    removed.append(str(p))
+                except OSError as exc:
+                    return {"ok": False, "error": str(exc)[:140]}
+        if removed:
+            self._log("Atalho removido para Minecraft %s (%s)." % (base, info["name"]))
+        return {"ok": True, "removed": removed, "name": info["name"]}
+
     def create_shortcut(self, base, mode="fabric", destinations=None):
         """Cria atalho .lnk que abre a versao Java direto (sem abrir o launcher) com icone proprio."""
         if not mcnx_core._is_safe_version(base):
@@ -553,9 +603,7 @@ class McnxApi:
                 cand = HERE / "MCNX.exe"
                 target = cand.resolve() if cand.is_file() else Path(sys.executable).resolve()
             args = '--launch "%s" --mode %s' % (base, mode)
-            safe_base = re.sub(r'[<>:"/\\|?*]+', "_", str(base)).strip() or "Java"
-            suffix = " (Vanilla)" if mode == "vanilla" else (" (NeoForge)" if mode == "neoforge" else "")
-            name = "Minecraft %s%s.lnk" % (safe_base, suffix)
+            name = self._shortcut_name(base, mode)
             desc = "Abrir Minecraft %s direto pelo MCNX" % base
             created = []
             for d in dests:
@@ -818,7 +866,7 @@ class McnxApi:
         return {
             "account": _account_snapshot(),
             "avatar_b64": _avatar_b64(size=34),
-            "skin_front_b64": _skin_front_b64(width=156, height=224),
+            "skin_front_b64": "",
             "skin_tex_b64": _skin_texture_b64(sc.get("skin")),
             "skin_variant": sc.get("variant") or "classic",
             "quick_worlds": [
@@ -2122,10 +2170,9 @@ class McnxApi:
         sc = self._skin_cache
         skin = sc.get("skin") or mcnx_skin.default_skin()
         var = sc.get("variant") or "classic"
-        bg = (28, 28, 33)
         return {
-            "front_b64": mcnx_skin.render_skin_front_png_b64(skin, variant=var, width=180, height=260, bg=bg),
-            "back_b64": mcnx_skin.render_skin_back_png_b64(skin, variant=var, width=180, height=260, bg=bg),
+            "front_b64": "",
+            "back_b64": "",
             "texture_b64": _skin_texture_b64(skin),
             "variant": var,
             "name": sc.get("name") or "",

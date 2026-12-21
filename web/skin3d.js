@@ -145,6 +145,7 @@
       this._phase = 0;
       this._raf = 0;
       this._lastTs = 0;
+      this._lastDraw = 0;
       this._bindPointer();
     }
 
@@ -236,9 +237,16 @@
       const tick = (ts) => {
         this._raf = requestAnimationFrame(tick);
         if (!this.skinCanvas) return;
-        if (!this.canvas.offsetParent) return; // oculto: nao gasta CPU
-        const dt = this._lastTs ? Math.min(0.05, (ts - this._lastTs) / 1000) : 0.016;
+        if (document.hidden || !this.canvas.offsetParent) return;
+        if (!this.dragging && !this.autoSpin && typeof document.hasFocus === "function" && !document.hasFocus()) {
+          this._lastTs = ts;
+          return;
+        }
+        // Em idle limita para ~24 FPS (economiza CPU/GPU); arrastando responde a 60+ FPS no pointermove
+        if (!this.dragging && (ts - this._lastDraw) < 40) return;
+        const dt = this._lastTs ? Math.min(0.08, (ts - this._lastTs) / 1000) : 0.04;
         this._lastTs = ts;
+        this._lastDraw = ts;
         if (!this._animationsDisabled()) {
           this._phase += dt * 2.1;
           if (this.autoSpin && !this.dragging) {

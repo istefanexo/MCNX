@@ -424,6 +424,32 @@ def install_zip_pack(src_path, mc_dir, forced_kind=None):
 # --------------------------------------------------------------------------- #
 # 3. Mundos (saves/), Servidores (servers.dat NBT) & Backups .zip
 # --------------------------------------------------------------------------- #
+_world_size_cache = {}
+
+
+def _dir_size_fast(root_path):
+    """Calcula tamanho total da pasta usando os.scandir (sem syscalls extras no Windows)."""
+    total = 0
+    stack = [str(root_path)]
+    while stack:
+        cur = stack.pop()
+        try:
+            with os.scandir(cur) as it:
+                for entry in it:
+                    try:
+                        if entry.is_symlink():
+                            continue
+                        if entry.is_dir(follow_symlinks=False):
+                            stack.append(entry.path)
+                        elif entry.is_file(follow_symlinks=False):
+                            total += entry.stat(follow_symlinks=False).st_size
+                    except OSError:
+                        pass
+        except OSError:
+            pass
+    return total
+
+
 def list_worlds(mc_dir, limit=None):
     """Lista mundos singleplayer em .minecraft/saves/ ordenados pelo mais recente.
 
@@ -460,13 +486,13 @@ def list_worlds(mc_dir, limit=None):
         except Exception:
             pass
     for w in worlds:
-        total_sz = 0
-        try:
-            for p in w["_dir"].rglob("*"):
-                if p.is_file():
-                    total_sz += p.stat().st_size
-        except Exception:
-            pass
+        dkey = str(w["_dir"])
+        cached = _world_size_cache.get(dkey)
+        if cached and cached[0] == w["mtime"]:
+            total_sz = cached[1]
+        else:
+            total_sz = _dir_size_fast(w["_dir"])
+            _world_size_cache[dkey] = (w["mtime"], total_sz)
         w["size_text"] = format_size(total_sz)
         w.pop("_dir", None)
     return worlds

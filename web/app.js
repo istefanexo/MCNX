@@ -115,6 +115,9 @@
       shortcut_need_dest: "Escolha pelo menos um destino.",
       shortcut_done: "Atalho criado!",
       shortcut_err: "Não foi possível criar o atalho.",
+      shortcut_active: "✓ Atalho",
+      shortcut_removed: "Atalho removido!",
+      shortcut_remove_tip: "Atalho criado · clique para remover",
       home_skin_edit: "Personalizar skin",
       stat_mods: "Mods",
       stat_ram: "RAM",
@@ -264,6 +267,9 @@
       shortcut_need_dest: "Choose at least one destination.",
       shortcut_done: "Shortcut created!",
       shortcut_err: "Could not create the shortcut.",
+      shortcut_active: "✓ Shortcut",
+      shortcut_removed: "Shortcut removed!",
+      shortcut_remove_tip: "Shortcut active · click to remove",
       home_skin_edit: "Customize skin",
       stat_mods: "Mods",
       stat_ram: "RAM",
@@ -312,6 +318,8 @@
     exploreSrc: "all",
     exploreSort: "downloads",
     exploreLoadedKey: "",
+    shortcutExists: false,
+    shortcutSeq: 0,
     verCat: "all",
     settings: {
       lang: "pt", memory_gb: 4, close_on_launch: true, allow_pre: false,
@@ -687,7 +695,10 @@
     $("btn-play-label").textContent = S.busy ? tr("working") : (vm ? tr("play_vanilla") : (nf ? tr("play_neoforge") : tr("play")));
     $("btn-delete-ver").disabled = S.busy || !e || !e.installed;
     const btnSc = $("btn-create-shortcut");
-    if (btnSc) btnSc.disabled = S.busy || !e;
+    if (btnSc) {
+      btnSc.disabled = S.busy || !e;
+      refreshShortcutButton(e ? e.base : "", loader);
+    }
     const stMods = $("home-stat-mods");
     if (stMods) stMods.textContent = vm ? "Vanilla" : String(nf ? ((e && e.neoforge_mod_count) || 0) : ((e && e.mod_count) || 0));
     const stRam = $("home-stat-ram");
@@ -712,6 +723,30 @@
     }
     if (window.__MCNX_FEATURES && window.__MCNX_FEATURES.onVersionChange) {
       window.__MCNX_FEATURES.onVersionChange();
+    }
+  }
+
+  function paintShortcutButton(exists) {
+    S.shortcutExists = Boolean(exists);
+    const btnSc = $("btn-create-shortcut");
+    if (!btnSc) return;
+    btnSc.classList.toggle("shortcut-active", S.shortcutExists);
+    btnSc.textContent = S.shortcutExists ? tr("shortcut_active") : tr("shortcut_btn");
+    btnSc.title = S.shortcutExists ? tr("shortcut_remove_tip") : tr("shortcut_title");
+  }
+
+  async function refreshShortcutButton(base, mode) {
+    const seq = ++S.shortcutSeq;
+    if (!base || !api() || !api().get_shortcut_status) {
+      paintShortcutButton(false);
+      return;
+    }
+    try {
+      const r = await api().get_shortcut_status(base, mode || "fabric");
+      if (seq !== S.shortcutSeq) return;
+      paintShortcutButton(Boolean(r && r.exists));
+    } catch (err) {
+      if (seq === S.shortcutSeq) paintShortcutButton(false);
     }
   }
 
@@ -1736,10 +1771,26 @@
     $("btn-close-shortcut").onclick = closeShortcut;
     $("btn-shortcut-cancel").onclick = closeShortcut;
     bindBackdropClose($("modal-shortcut"), closeShortcut);
-    $("btn-create-shortcut").onclick = () => {
+    $("btn-create-shortcut").onclick = async () => {
       const e = selectedEntry();
       if (!e || S.busy) return;
       const mode = activeLoader();
+      if (S.shortcutExists && api() && api().remove_shortcut) {
+        const btn = $("btn-create-shortcut");
+        btn.disabled = true;
+        try {
+          const r = await api().remove_shortcut(e.base, mode);
+          if (r && r.ok) {
+            paintShortcutButton(false);
+            showToast(tr("shortcut_removed"), "ok");
+          } else {
+            showToast((r && r.error) || tr("shortcut_err"), "err");
+          }
+        } finally {
+          btn.disabled = S.busy || !selectedEntry();
+        }
+        return;
+      }
       const modeLbl = tr(mode === "vanilla" ? "mode_vanilla" : (mode === "neoforge" ? "mode_neoforge" : "mode_fabric"));
       const pt = S.settings.lang === "pt";
       $("shortcut-desc").textContent = pt
@@ -1763,6 +1814,7 @@
         const r = await api().create_shortcut(e.base, activeLoader(), dests);
         if (r && r.ok) {
           closeShortcut();
+          paintShortcutButton(true);
           showToast(tr("shortcut_done") + " " + (r.name || ""), "ok");
         } else {
           showToast((r && r.error) || tr("shortcut_err"), "err");
