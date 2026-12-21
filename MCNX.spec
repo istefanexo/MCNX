@@ -30,7 +30,7 @@ binaries += collect_dynamic_libs('pythonnet')
 
 hiddenimports = [
     'mcnx_api', 'mcnx_core', 'mcnx', 'mcnx_mods', 'mcnx_cf', 'mcnx_scan',
-    'mcnx_skin', 'mcnx_ui_kit', 'mcnx_v3', 'mcnx_bedrock',
+    'mcnx_skin', 'mcnx_ui_kit', 'mcnx_v3', 'mcnx_bedrock', 'mcnx_updater',
     'webview.platforms.winforms', 'webview.platforms.edgechromium',
     'clr', 'pythonnet', 'clr_loader', 'cffi', 'bottle', 'proxy_tools',
 ]

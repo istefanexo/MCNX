@@ -34,6 +34,7 @@ import mcnx_mods
 import mcnx_cf
 import mcnx_skin
 import mcnx_ui_kit
+import mcnx_updater
 import mcnx_v3
 
 HERE = Path(__file__).resolve().parent
@@ -238,6 +239,10 @@ class McnxApi:
         self._ui_scale = None
         self._login_cancel = None
         self._login_gen = 0
+        self._update_release = None
+        self._update_staged = None
+        self._update_cancel = None
+        self._update_running = False
         self._skin_cache = {"skin": None, "raw": None, "variant": "classic", "name": "", "source": "none"}
         self._load_initial_skin()
 
@@ -570,26 +575,85 @@ class McnxApi:
 
     def check_app_update(self):
         """Verifica silenciosamente se ha nova versao do MCNX no GitHub Releases."""
-        cur = str(getattr(mcnx, "LAUNCHER_VERSION", "1.0.2")).lstrip("v")
-        try:
-            def _ver_tuple(v):
-                nums = [int(x) for x in re.findall(r"\d+", str(v or ""))[:4]]
-                while len(nums) < 3:
-                    nums.append(0)
-                return tuple(nums)
+        res = mcnx_updater.check_latest_release()
+        if res.get("ok") and res.get("has_update"):
+            self._update_release = res
+        return {
+            "ok": bool(res.get("ok")),
+            "has_update": bool(res.get("has_update")),
+            "can_self_update": bool(res.get("can_self_update")),
+            "current": res.get("current") or str(getattr(mcnx, "LAUNCHER_VERSION", "1.0.2")),
+            "latest": res.get("latest") or "",
+            "url": res.get("url") or mcnx_updater.RELEASES_WEB_URL,
+            "ready": bool(self._update_staged and self._update_staged.get("latest") == res.get("latest")),
+        }
 
-            url = "https://api.github.com/repos/istefanexo/MCNX/releases/latest"
-            data = mcnx.http(url, headers={"User-Agent": "MCNX/%s" % cur}, timeout=5, as_json=True, retries=1)
-            if not isinstance(data, dict):
-                return {"ok": False, "has_update": False, "current": cur}
-            latest = str(data.get("tag_name") or "").strip().lstrip("v")
-            html_url = str(data.get("html_url") or "https://github.com/istefanexo/MCNX/releases/latest").strip()
-            if not html_url.startswith("https://github.com/istefanexo/MCNX"):
-                html_url = "https://github.com/istefanexo/MCNX/releases/latest"
-            has_update = bool(latest) and _ver_tuple(latest) > _ver_tuple(cur)
-            return {"ok": True, "has_update": has_update, "current": cur, "latest": latest, "url": html_url}
-        except Exception:
-            return {"ok": False, "has_update": False, "current": cur}
+    def start_app_update(self):
+        """Baixa e valida (SHA-256) a nova versao em segundo plano com progresso ao vivo."""
+        rel = self._update_release
+        if not rel or not rel.get("has_update"):
+            rel = mcnx_updater.check_latest_release()
+            if rel.get("ok") and rel.get("has_update"):
+                self._update_release = rel
+        if not rel or not rel.get("can_self_update"):
+            return {"ok": False, "error": "Pacote de atualização indisponível."}
+        if self._update_staged and self._update_staged.get("latest") == rel.get("latest"):
+            if Path(self._update_staged.get("staged_path") or "").is_file():
+                self._emit("app_update", {"stage": "ready", "frac": 1.0, "latest": rel.get("latest")})
+                return {"ok": True, "ready": True}
+        if self._update_running:
+            return {"ok": True, "running": True}
+        self._update_running = True
+        cancel_ev = threading.Event()
+        self._update_cancel = cancel_ev
+
+        def _worker():
+            try:
+                def _on_prog(ev):
+                    self._emit("app_update", {
+                        "stage": ev.get("stage") or "downloading",
+                        "frac": float(ev.get("frac") or 0.0),
+                        "done": int(ev.get("done") or 0),
+                        "total": int(ev.get("total") or 0),
+                        "latest": rel.get("latest") or "",
+                    })
+
+                staged = mcnx_updater.download_and_stage_update(
+                    rel, progress_cb=_on_prog, cancel_ev=cancel_ev
+                )
+                self._update_staged = staged
+                self._emit("app_update", {
+                    "stage": "ready", "frac": 1.0, "latest": staged.get("latest") or "",
+                })
+            except InterruptedError:
+                self._emit("app_update", {"stage": "cancelled", "frac": 0.0})
+            except Exception as exc:
+                self._emit("app_update", {
+                    "stage": "error", "frac": 0.0,
+                    "error": mcnx_core._redact_text(str(exc))[:200],
+                })
+            finally:
+                self._update_running = False
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return {"ok": True}
+
+    def cancel_app_update(self):
+        if self._update_cancel is not None:
+            self._update_cancel.set()
+        return {"ok": True}
+
+    def restart_to_update(self):
+        """Aplica a atualizacao validada e reinicia o MCNX automaticamente."""
+        if not self._update_staged:
+            return {"ok": False, "error": "Nenhuma atualização pronta."}
+        try:
+            mcnx_updater.apply_staged_update(self._update_staged)
+            self.save_window_state()
+            self.close()
+            return {"ok": True}
+        except Exception as exc:
+            return {"ok": False, "error": mcnx_core._redact_text(str(exc))[:200]}
 
     def open_url(self, url):
         if mcnx_core._url_allowed(url, ALLOWED_EXTERNAL_HOSTS):

@@ -119,6 +119,14 @@
       stat_ram: "RAM",
       stat_java: "Java",
       app_update_avail: "Nova versão",
+      upd_title: "Atualização do MCNX",
+      upd_downloading: "Baixando atualização…",
+      upd_verifying: "Verificando integridade (SHA-256)…",
+      upd_extracting: "Preparando novo executável…",
+      upd_ready: "Pronto! Reinicie o MCNX para aplicar a atualização.",
+      upd_restart_btn: "Reiniciar para atualizar",
+      upd_open_github: "Abrir no GitHub",
+      upd_err: "Não foi possível baixar a atualização.",
     },
     en: {
       subtitle: "Minecraft without launcher", nav_play: "Play", nav_content: "Content",
@@ -235,6 +243,14 @@
       stat_ram: "RAM",
       stat_java: "Java",
       app_update_avail: "New version",
+      upd_title: "MCNX Update",
+      upd_downloading: "Downloading update…",
+      upd_verifying: "Verifying integrity (SHA-256)…",
+      upd_extracting: "Preparing new executable…",
+      upd_ready: "Ready! Restart MCNX to apply the update.",
+      upd_restart_btn: "Restart to update",
+      upd_open_github: "Open on GitHub",
+      upd_err: "Could not download the update.",
     },
   };
 
@@ -1358,6 +1374,8 @@
       S.logs.push(d.line || "");
       if (S.logs.length > 800) S.logs = S.logs.slice(-450);
       scheduleConsolePaint();
+    } else if (evt.type === "app_update") {
+      handleAppUpdateEvent(d);
     } else if (evt.type === "busy") {
       S.busy = Boolean(d.busy);
       renderPlayHero();
@@ -1538,6 +1556,30 @@
       markNewsSeen();
     };
     const closeShortcut = () => closeModal("modal-shortcut");
+    const btnCloseUpd = $("btn-close-update");
+    if (btnCloseUpd) btnCloseUpd.onclick = () => $("modal-update").classList.remove("open");
+    const btnUpdCancel = $("btn-upd-cancel");
+    if (btnUpdCancel) btnUpdCancel.onclick = () => {
+      if (api() && api().cancel_app_update) api().cancel_app_update();
+      $("modal-update").classList.remove("open");
+    };
+    const btnUpdGithub = $("btn-upd-github");
+    if (btnUpdGithub) btnUpdGithub.onclick = () => {
+      if (S.appUpdate && S.appUpdate.url) api().open_url(S.appUpdate.url);
+    };
+    const btnUpdRetry = $("btn-upd-retry");
+    if (btnUpdRetry) btnUpdRetry.onclick = () => beginAppUpdate();
+    const btnUpdRestart = $("btn-upd-restart");
+    if (btnUpdRestart) btnUpdRestart.onclick = async () => {
+      btnUpdRestart.disabled = true;
+      try {
+        const r = await api().restart_to_update();
+        if (r && r.ok === false && r.error) {
+          btnUpdRestart.disabled = false;
+          showToast(r.error, "err");
+        }
+      } catch (e) { btnUpdRestart.disabled = false; }
+    };
     $("btn-close-shortcut").onclick = closeShortcut;
     $("btn-shortcut-cancel").onclick = closeShortcut;
     bindBackdropClose($("modal-shortcut"), closeShortcut);
@@ -1949,6 +1991,81 @@
     if (!S.bedrock) refreshBedrock(false);  // Store-only: PowerShell roda fora do bootstrap
   }
 
+  function handleAppUpdateEvent(d) {
+    const stEl = $("upd-status");
+    const pctEl = $("upd-pct");
+    const fill = $("upd-bar-fill");
+    const errBox = $("upd-error-box");
+    const errMsg = $("upd-error-msg");
+    const btnRestart = $("btn-upd-restart");
+    const btnRetry = $("btn-upd-retry");
+    const btnCancel = $("btn-upd-cancel");
+    if (!stEl || !fill) return;
+    const stage = String(d.stage || "");
+    const pct = Math.max(0, Math.min(100, Math.round((Number(d.frac) || 0) * 100)));
+    fill.style.width = pct + "%";
+    if (pctEl) pctEl.textContent = pct + "%";
+    if (errBox) errBox.classList.remove("visible");
+    if (btnRetry) btnRetry.style.display = "none";
+
+    if (stage === "ready") {
+      stEl.textContent = tr("upd_ready");
+      fill.style.width = "100%";
+      if (pctEl) pctEl.textContent = "100%";
+      if (btnRestart) { btnRestart.style.display = ""; btnRestart.disabled = false; }
+      if (btnCancel) btnCancel.style.display = "none";
+      const lbl = $("app-update-label");
+      if (lbl) lbl.textContent = tr("upd_restart_btn");
+    } else if (stage === "error") {
+      stEl.textContent = tr("upd_err");
+      if (errMsg) errMsg.textContent = d.error || tr("upd_err");
+      if (errBox) errBox.classList.add("visible");
+      if (btnRetry) btnRetry.style.display = "";
+      if (btnRestart) btnRestart.style.display = "none";
+      if (btnCancel) btnCancel.style.display = "";
+    } else if (stage === "verifying") {
+      stEl.textContent = tr("upd_verifying");
+    } else if (stage === "extracting") {
+      stEl.textContent = tr("upd_extracting");
+    } else if (stage === "downloading" || stage === "sums") {
+      let extra = "";
+      if (d.total > 0) {
+        const mbD = (d.done / (1024 * 1024)).toFixed(1);
+        const mbT = (d.total / (1024 * 1024)).toFixed(1);
+        extra = ` (${mbD} / ${mbT} MB)`;
+      }
+      stEl.textContent = tr("upd_downloading") + extra;
+    }
+  }
+
+  async function beginAppUpdate() {
+    const info = S.appUpdate;
+    if (!info || !info.has_update) return;
+    if (!info.can_self_update) {
+      if (info.url) api().open_url(info.url);
+      return;
+    }
+    const sub = $("upd-ver-sub");
+    if (sub) sub.textContent = `v${info.current} → v${info.latest}`;
+    const errBox = $("upd-error-box");
+    if (errBox) errBox.classList.remove("visible");
+    $("btn-upd-retry").style.display = "none";
+    $("btn-upd-restart").style.display = "none";
+    $("btn-upd-cancel").style.display = "";
+    $("upd-bar-fill").style.width = "4%";
+    $("upd-pct").textContent = "0%";
+    $("upd-status").textContent = tr("upd_downloading");
+    $("modal-update").classList.add("open");
+    try {
+      const r = await api().start_app_update();
+      if (r && r.ok === false && r.error) {
+        handleAppUpdateEvent({ stage: "error", frac: 0, error: r.error });
+      }
+    } catch (e) {
+      handleAppUpdateEvent({ stage: "error", frac: 0, error: tr("upd_err") });
+    }
+  }
+
   async function checkAppUpdate() {
     try {
       const r = await api().check_app_update();
@@ -1956,10 +2073,12 @@
       const lbl = $("app-update-label");
       if (!btn || !lbl) return;
       if (r && r.ok && r.has_update && r.latest && r.url) {
-        lbl.textContent = `${tr("app_update_avail")} v${r.latest}`;
-        btn.onclick = () => api().open_url(r.url);
+        S.appUpdate = r;
+        lbl.textContent = r.ready ? tr("upd_restart_btn") : `${tr("app_update_avail")} v${r.latest}`;
+        btn.onclick = () => beginAppUpdate();
         btn.style.display = "";
       } else {
+        S.appUpdate = null;
         btn.style.display = "none";
       }
     } catch (e) {}

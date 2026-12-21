@@ -516,6 +516,35 @@
     </div>
   </div>
 
+  <!-- Modal: Atualização do MCNX (Auto-Update) -->
+  <div class="modal-backdrop" id="modal-update">
+    <div class="modal" style="width:430px" role="dialog" aria-modal="true">
+      <div class="row-between">
+        <div>
+          <div style="font-size:15px; font-weight:700" data-i18n="upd_title">Atualização do MCNX</div>
+          <div style="font-size:11.5px; color:var(--txt-3)" id="upd-ver-sub">v1.0.2 → v1.0.3</div>
+        </div>
+        <button class="win-btn" id="btn-close-update" aria-label="Fechar">✕</button>
+      </div>
+      <div style="margin:6px 0 4px">
+        <div class="row-between" style="margin-bottom:6px">
+          <div style="font-size:12.5px; font-weight:600" id="upd-status">Preparando atualização…</div>
+          <div style="font-size:11.5px; color:var(--txt-3)" id="upd-pct">0%</div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="upd-bar-fill" style="width:0%"></div></div>
+      </div>
+      <div class="error-banner" id="upd-error-box">
+        <div class="error-msg" id="upd-error-msg"></div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px; flex-wrap:wrap">
+        <button class="btn btn-sm btn-ghost" id="btn-upd-github" data-i18n="upd_open_github">Abrir no GitHub</button>
+        <button class="btn btn-sm" id="btn-upd-cancel" data-i18n="cancel">Cancelar</button>
+        <button class="btn btn-sm btn-primary" id="btn-upd-retry" style="display:none" data-i18n="retry">Tentar novamente</button>
+        <button class="btn btn-sm btn-primary" id="btn-upd-restart" style="display:none" data-i18n="upd_restart_btn">Reiniciar para atualizar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Criar Atalho da versao -->
   <div class="modal-backdrop" id="modal-shortcut">
     <div class="modal" style="width:460px" role="dialog" aria-modal="true" aria-labelledby="shortcut-title">
