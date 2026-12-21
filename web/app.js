@@ -69,9 +69,10 @@
       chip_shaders: "Shaders",
       chip_map: "Minimapa",
       chip_qol: "Zoom",
-      ram_ideal: "Ideal · Recomendado",
+      ram_ideal: "Recomendado",
       ram_low: "Econômico",
-      ram_high: "Alto · deixe folga p/ Windows",
+      ram_heavy: "Modpacks",
+      ram_high: "Alto",
       confirm_saves_safe: "Seus mundos (saves) e servidores não serão apagados.",
       delete_confirm_btn: "Excluir versão",
       play_bedrock: "Jogar Bedrock",
@@ -217,9 +218,10 @@
       chip_shaders: "Shaders",
       chip_map: "Minimap",
       chip_qol: "Zoom",
-      ram_ideal: "Ideal · Recommended",
+      ram_ideal: "Recommended",
       ram_low: "Light",
-      ram_high: "High · leave room for Windows",
+      ram_heavy: "Modpacks",
+      ram_high: "High",
       confirm_saves_safe: "Your worlds (saves) and servers will NOT be deleted.",
       delete_confirm_btn: "Delete version",
       play_bedrock: "Play Bedrock",
@@ -1408,15 +1410,19 @@
     const pill = $("set-ram-pill");
     if (!pill) return;
     const val = Number(gb) || 4;
-    if (val > Math.max(8, Math.floor(S.maxRam * 0.65))) {
+    const safeMax = Math.max(4, Math.floor(S.maxRam * 0.7));
+    if (val > 16 || val > safeMax) {
       pill.textContent = tr("ram_high");
       pill.className = "ram-pill warn";
-    } else if (val >= 4 && val <= 8) {
+    } else if (val < 4) {
+      pill.textContent = tr("ram_low");
+      pill.className = "ram-pill low";
+    } else if (val <= 8) {
       pill.textContent = tr("ram_ideal");
       pill.className = "ram-pill";
     } else {
-      pill.textContent = tr("ram_low");
-      pill.className = "ram-pill low";
+      pill.textContent = tr("ram_heavy");
+      pill.className = "ram-pill";
     }
   }
 
