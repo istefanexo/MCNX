@@ -219,6 +219,33 @@ class TestCapesAndSkin3D(unittest.TestCase):
         self.assertIn("index=newest", seen_urls[0])
         self.assertIn("neoforge", seen_urls[0])
 
+    def test_mods_manifest_migrates_legacy_curated_once(self):
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            manifest = home / "mods-manifest.json"
+            old = {
+                "fabric-api": {}, "sodium": {}, "lithium": {}, "iris": {},
+                "ferrite-core": {}, "entityculling": {},
+                "immediatelyfast": {}, "badoptimizations": {}, "clumps": {}, "krypton": {},
+            }
+            manifest.write_text(json.dumps(old), encoding="utf-8")
+            with mock.patch.object(mcnx_core, "HOME", home):
+                slugs = mcnx_core.mods_set_slugs(lambda _m: None)
+                self.assertEqual(set(slugs), {"fabric-api", "sodium", "lithium", "iris", "ferrite-core", "entityculling"})
+                saved = json.loads(manifest.read_text(encoding="utf-8"))
+                self.assertTrue(saved.get("_mcnx_lean_v110"))
+                self.assertNotIn("immediatelyfast", saved)
+
+    def test_detect_skin_variant_slim_vs_classic(self):
+        classic_sk = mcnx_skin.default_skin()
+        self.assertEqual(mcnx_skin.detect_skin_variant(classic_sk), "classic")
+        pix = bytearray(classic_sk.pix)
+        for y in range(20, 32):
+            for x in (54, 55):
+                pix[(y * 64 + x) * 4 + 3] = 0
+        slim_sk = mcnx_skin.Skin(bytes(pix), 64, 64, False)
+        self.assertEqual(mcnx_skin.detect_skin_variant(slim_sk), "slim")
+
 
 if __name__ == "__main__":
     unittest.main()

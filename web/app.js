@@ -1575,6 +1575,12 @@
     } else if (evt.type === "avatar_updated") {
       S._accSeq = (S._accSeq || 0) + 1;
       if (d.avatar_b64) $("sidebar-avatar").src = "data:image/png;base64," + d.avatar_b64;
+      if (d.skin_tex_b64 && window.__MCNX_FEATURES && window.__MCNX_FEATURES.onSkinUpdate) {
+        window.__MCNX_FEATURES.onSkinUpdate(d.skin_tex_b64, d.skin_variant || "classic");
+      }
+      if (d.skin_variant && S.view === "skin") {
+        document.querySelectorAll("#skin-variant-seg button").forEach((b) => b.classList.toggle("active", b.dataset.var === d.skin_variant));
+      }
     } else if (evt.type === "content_changed") {
       if (S.view === "content") refreshContent();
       else {

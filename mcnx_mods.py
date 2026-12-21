@@ -42,6 +42,19 @@ CURATED = [
     ("entityculling", False),
 ]
 
+# Mods antigos que faziam parte do conjunto padrao antes da v1.1.0 enxuta.
+# Na migracao unica de mods-manifest.json, sao removidos do conjunto automatico
+# (quem quiser pode instalar livremente pelo Explorar).
+LEGACY_REMOVED_CURATED = frozenset({
+    "sodium-extra",
+    "reeses-sodium-options",
+    "krypton",
+    "immediatelyfast",
+    "dynamic-fps",
+    "badoptimizations",
+    "clumps",
+})
+
 
 class VerificationError(RuntimeError):
     pass

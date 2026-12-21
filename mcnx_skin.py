@@ -634,17 +634,57 @@ def load_local_skin():
 
 
 ACCOUNT_SKIN_CACHE = mcnx.HOME / "cache" / "account-skin.png"
+ACCOUNT_SKIN_META = mcnx.HOME / "cache" / "account-skin.json"
 
 
-def save_account_skin_cache(raw):
-    """Salva em cache local o PNG da skin ativa da conta Microsoft para o avatar do cabecalho."""
+def detect_skin_variant(skin_obj):
+    """Detecta se uma skin 64x64 parece Slim (braço 3px -> coluna x=54..55 do braço direito vazia)."""
+    if skin_obj is None or getattr(skin_obj, "legacy", False):
+        return "classic"
+    # Na skin Classic, a face traseira do braco direito ocupa x=52..55, y=20..31.
+    # Na skin Slim, termina em x=53, deixando x=54..55 totalmente transparente (alpha == 0).
+    empty_cols = 0
+    for x in (54, 55):
+        if all(skin_obj.pixel(x, y)[3] == 0 for y in range(20, 32)):
+            empty_cols += 1
+    return "slim" if empty_cols == 2 else "classic"
+
+
+def save_account_skin_cache(raw, variant=None):
+    """Salva em cache local o PNG e o modelo (classic/slim) da skin ativa da conta Microsoft."""
     try:
-        skin_from_png(raw)
+        sk = skin_from_png(raw)
         mcnx.ensure_dir(ACCOUNT_SKIN_CACHE.parent)
         mcnx._atomic_write_bytes(ACCOUNT_SKIN_CACHE, bytes(raw))
+        var = variant if variant in ("classic", "slim") else detect_skin_variant(sk)
+        mcnx._atomic_write_bytes(
+            ACCOUNT_SKIN_META,
+            json.dumps({"variant": var, "saved_at": int(time.time())}).encode("utf-8"),
+        )
         return True
     except Exception:
         return False
+
+
+def load_account_skin_cache_with_variant():
+    """Carrega (raw_png, variant) da skin em cache da conta Microsoft, ou None."""
+    raw = load_account_skin_cache()
+    if not raw:
+        return None
+    var = None
+    try:
+        if ACCOUNT_SKIN_META.is_file():
+            meta = json.loads(ACCOUNT_SKIN_META.read_text(encoding="utf-8"))
+            if isinstance(meta, dict) and meta.get("variant") in ("classic", "slim"):
+                var = meta["variant"]
+    except Exception:
+        pass
+    if var is None:
+        try:
+            var = detect_skin_variant(skin_from_png(raw))
+        except Exception:
+            var = "classic"
+    return raw, var
 
 
 def load_account_skin_cache():

@@ -70,9 +70,11 @@
     });
 
     // Faces: [TL, TR, BL, uvRect [u, v, tw, th], normal [nx, ny, nz]]
+    const isCape = texKind === "cape";
     const faces = [
-      { idx: [0, 1, 2], uv: [u + d, v + d, w, h], n: [0, 0, 1] },             // front (+Z)
-      { idx: [4, 5, 6], uv: [u + d + w + d, v + d, w, h], n: [0, 0, -1] },    // back (-Z)
+      // Na capa: face traseira (-Z) e o lado externo com a arte (1,1,10,16), e +Z e o verso (12,1,10,16)
+      { idx: [0, 1, 2], uv: isCape ? [u + d + w + d, v + d, w, h] : [u + d, v + d, w, h], n: [0, 0, 1] },
+      { idx: [4, 5, 6], uv: isCape ? [u + d, v + d, w, h] : [u + d + w + d, v + d, w, h], n: [0, 0, -1] },
       { idx: [5, 0, 7], uv: [u, v + d, d, h], n: [-1, 0, 0] },                // right side (-X)
       { idx: [1, 4, 3], uv: [u + d + w, v + d, d, h], n: [1, 0, 0] },         // left side (+X)
       { idx: [5, 4, 0], uv: [u + d, v, w, d], n: [0, 1, 0] },                 // top (+Y)
@@ -116,10 +118,10 @@
     add(makeBox(0, 28, 0, 8, 8, 8, 0, 0, 0, false, 0));                  // head
     add(makeBox(0, 28, 0, 8, 8, 8, 32, 0, 0.48, true, 0));               // hat
 
-    // Capa nas costas (se equipada)
+    // Capa nas costas (se equipada): inclina para tras (+capeTilt afasta a barra para -Z)
     if (hasCape) {
-      const capeTilt = 0.20 + Math.abs(swing) * 0.5;
-      add(makeBox(0, 16, -2.55, 10, 16, 1, 0, 0, 0, false, -capeTilt, "cape"));
+      const capeTilt = 0.18 + Math.abs(swing) * 0.45;
+      add(makeBox(0, 16, -2.65, 10, 16, 1, 0, 0, 0, false, capeTilt, "cape"));
     }
 
     return out;
@@ -305,10 +307,9 @@
         const p0 = project(f.pts[0]); // TL
         const p1 = project(f.pts[1]); // TR
         const p2 = project(f.pts[2]); // BL
-        // Produto vetorial 2D (culling de faces traseiras para caixas solidas)
+        // Produto vetorial 2D (culling de faces traseiras evita linhas fantasmas nos overlays)
         const cross = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
-        if (!f.overlay && cross <= 0.05) continue;
-        if (f.overlay && Math.abs(cross) < 0.05) continue;
+        if (cross <= 0.05) continue;
 
         // Profundidade media da face (p3 = p1 + p2 - p0, centro = (p1 + p2)/2)
         const czMean = (p1[2] + p2[2]) * 0.5 + f.bias;

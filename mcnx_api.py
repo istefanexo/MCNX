@@ -854,14 +854,20 @@ class McnxApi:
             mcnx_core._add_secret(tok, cur.get("refresh_token"))
             raw, variant = mcnx_skin.fetch_account_skin(tok)
             if raw:
-                mcnx_skin.save_account_skin_cache(raw)
-                if self._skin_cache.get("source") == "none":
+                var = variant if variant in ("classic", "slim") else "classic"
+                mcnx_skin.save_account_skin_cache(raw, variant=var)
+                skin_obj = mcnx_skin.skin_from_png(raw)
+                if self._skin_cache.get("source") in ("none", "account"):
                     self._skin_cache.update({
-                        "skin": mcnx_skin.skin_from_png(raw),
-                        "variant": variant if variant in ("classic", "slim") else "classic",
+                        "skin": skin_obj,
+                        "variant": var,
                         "source": "account",
                     })
-                self._emit("avatar_updated", {"avatar_b64": _avatar_b64(raw_override=raw, size=28)})
+                self._emit("avatar_updated", {
+                    "avatar_b64": _avatar_b64(raw_override=raw, size=28),
+                    "skin_tex_b64": _skin_texture_b64(skin_obj),
+                    "skin_variant": var,
+                })
         except Exception:
             pass
 
@@ -2006,11 +2012,12 @@ class McnxApi:
                 "variant": variant, "name": name, "source": "local",
             })
             return
-        acc_raw = mcnx_skin.load_account_skin_cache()
-        if acc_raw:
+        acc_loaded = mcnx_skin.load_account_skin_cache_with_variant()
+        if acc_loaded:
+            acc_raw, acc_var = acc_loaded
             self._skin_cache.update({
                 "skin": mcnx_skin.skin_from_png(acc_raw), "raw": None,
-                "variant": "classic", "name": "", "source": "account",
+                "variant": acc_var, "name": "", "source": "account",
             })
             return
         self._skin_cache.update({"skin": mcnx_skin.default_skin(), "raw": None, "variant": "classic", "name": "", "source": "none"})
@@ -2168,8 +2175,12 @@ class McnxApi:
             mcnx_core._add_secret(tok, acc.get("refresh_token"))
             var = self._skin_cache.get("variant") or "classic"
             mcnx_skin.upload_skin(tok, raw, var)
-            mcnx_skin.save_account_skin_cache(raw)
-            self._emit("avatar_updated", {"avatar_b64": _avatar_b64(raw_override=raw, size=28)})
+            mcnx_skin.save_account_skin_cache(raw, variant=var)
+            self._emit("avatar_updated", {
+                "avatar_b64": _avatar_b64(raw_override=raw, size=28),
+                "skin_tex_b64": _skin_texture_b64(self._skin_cache.get("skin")),
+                "skin_variant": var,
+            })
             self._log("Skin aplicada na conta Microsoft!")
             return {"ok": True}
         except Exception as exc:

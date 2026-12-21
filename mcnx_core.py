@@ -915,11 +915,25 @@ def ensure_vanilla_json(version, log):
 
 def mods_set_slugs(log):
     slugs = []
+    manifest_path = HOME / "mods-manifest.json"
+    legacy_rm = getattr(mcnx_mods, "LEGACY_REMOVED_CURATED", frozenset()) if mcnx_mods else frozenset()
     try:
-        data = json.loads((HOME / "mods-manifest.json").read_text(encoding="utf-8"))
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
         if isinstance(data, dict):
+            # Migracao unica v1.1.0: remove os mods extras da lista padrao antiga
+            if legacy_rm and not data.get("_mcnx_lean_v110"):
+                removed = [k for k in list(data.keys()) if k in legacy_rm]
+                for rk in removed:
+                    data.pop(rk, None)
+                data["_mcnx_lean_v110"] = True
+                try:
+                    _atomic_write_text(manifest_path, json.dumps(data, indent=2, ensure_ascii=False))
+                    if removed:
+                        log("Conjunto de otimizacao enxugado (removidos do padrao: %s)." % ", ".join(sorted(removed)))
+                except Exception:
+                    pass
             for k in data.keys():
-                if not isinstance(k, str) or k.startswith("shader:"):
+                if not isinstance(k, str) or k.startswith("shader:") or k.startswith("_"):
                     continue
                 if _slug_ok(k):
                     if k not in slugs:
