@@ -127,6 +127,8 @@
       upd_restart_btn: "Reiniciar para atualizar",
       upd_open_github: "Abrir no GitHub",
       upd_err: "Não foi possível baixar a atualização.",
+      auto_update_label: "Verificar atualizações automaticamente",
+      auto_update_hint: "Avisa quando sair uma nova versão do MCNX no GitHub.",
     },
     en: {
       subtitle: "Minecraft without launcher", nav_play: "Play", nav_content: "Content",
@@ -251,6 +253,8 @@
       upd_restart_btn: "Restart to update",
       upd_open_github: "Open on GitHub",
       upd_err: "Could not download the update.",
+      auto_update_label: "Check for updates automatically",
+      auto_update_hint: "Notifies you when a new MCNX release is available on GitHub.",
     },
   };
 
@@ -265,7 +269,7 @@
       lang: "pt", memory_gb: 4, close_on_launch: true, allow_pre: false,
       vanilla_mode: false, jvm_profile: "auto", fullscreen: false, resolution: "default",
       theme_mode: "dark", theme_preset: "default", custom_themes: [], reduced_motion: false,
-      low_end_mode: false, ui_scale: "auto",
+      low_end_mode: false, auto_update: true, ui_scale: "auto",
     },
     ctMode: "dark",
     maxRam: 16,
@@ -1318,6 +1322,8 @@
     document.querySelectorAll("#set-lang-seg button").forEach((b) => b.classList.toggle("active", b.dataset.lang === (st.lang || "pt")));
     $("sw-fullscreen").classList.toggle("on", Boolean(st.fullscreen));
     $("sw-close").classList.toggle("on", Boolean(st.close_on_launch));
+    const swUpd = $("sw-auto-update");
+    if (swUpd) swUpd.classList.toggle("on", st.auto_update !== false);
     $("sw-pre").classList.toggle("on", Boolean(st.allow_pre));
     $("sw-vanilla").classList.toggle("on", Boolean(st.vanilla_mode));
     const swLite = $("sw-lite");
@@ -1361,6 +1367,10 @@
         applyTheme();
       }
       if (key === "ui_scale") applyUiScale(true);
+      if (key === "auto_update") {
+        if (val) checkAppUpdate();
+        else { const b = $("btn-app-update"); if (b) b.style.display = "none"; }
+      }
       if (key === "lang") applyI18n();
       else { renderSettingsUI(); renderPlayHero(); }
     }
@@ -1744,6 +1754,8 @@
     document.querySelectorAll("#set-lang-seg button").forEach((b) => b.onclick = () => saveSetting("lang", b.dataset.lang));
     $("sw-fullscreen").onclick = () => saveSetting("fullscreen", !S.settings.fullscreen);
     $("sw-close").onclick = () => saveSetting("close_on_launch", !S.settings.close_on_launch);
+    const swUpd = $("sw-auto-update");
+    if (swUpd) swUpd.onclick = () => saveSetting("auto_update", S.settings.auto_update === false);
     $("sw-pre").onclick = () => saveSetting("allow_pre", !S.settings.allow_pre);
     $("sw-vanilla").onclick = () => saveSetting("vanilla_mode", !S.settings.vanilla_mode);
     $("sw-reduced-motion").onclick = () => saveSetting("reduced_motion", !S.settings.reduced_motion);
@@ -1987,7 +1999,7 @@
     applyUiScale(true);
     document.body.classList.remove("app-loading");
     if (api() && api().get_bootstrap_extra) refreshBootstrapExtra();
-    if (api() && api().check_app_update) checkAppUpdate();
+    if (api() && api().check_app_update && S.settings.auto_update !== false) checkAppUpdate();
     if (!S.bedrock) refreshBedrock(false);  // Store-only: PowerShell roda fora do bootstrap
   }
 

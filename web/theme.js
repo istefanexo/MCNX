@@ -7,22 +7,22 @@
     default: {
       nameKey: "theme_default_name", descKey: "theme_default_desc",
       dark:  { accent: "#0a84ff", bg: "#121215", sidebar: "#18181c", surface: "#1d1d22", glow2: "transparent", border: "#2f2f36" },
-      light: { accent: "#007aff", bg: "#f5f5f7", sidebar: "#ececf0", surface: "#ffffff", glow2: "transparent", border: "#d0d0d8" },
+      light: { accent: "#0066e6", bg: "#eef0f5", sidebar: "#e4e7ef", surface: "#ffffff", glow2: "rgba(0, 102, 230, 0.08)", border: "#cbd2e0" },
     },
     sakura: {
       nameKey: "theme_sakura_name", descKey: "theme_sakura_desc",
       dark:  { accent: "#ff5c93", bg: "#151018", sidebar: "#1c1420", surface: "#241a29", glow2: "rgba(255, 166, 201, 0.12)", border: "#422a40" },
-      light: { accent: "#e03e78", bg: "#fff6f9", sidebar: "#fceaf1", surface: "#ffffff", glow2: "rgba(255, 148, 188, 0.16)", border: "#ecc5d4" },
+      light: { accent: "#d6286a", bg: "#fdf2f6", sidebar: "#f7e2eb", surface: "#ffffff", glow2: "rgba(214, 40, 106, 0.12)", border: "#e7bfd0" },
     },
     crimson: {
       nameKey: "theme_crimson_name", descKey: "theme_crimson_desc",
       dark:  { accent: "#e63946", bg: "#141013", sidebar: "#1c1417", surface: "#23191d", glow2: "rgba(255, 183, 3, 0.13)", border: "#4a242a" },
-      light: { accent: "#c81e2b", bg: "#f9f4f4", sidebar: "#f0e5e6", surface: "#ffffff", glow2: "rgba(255, 183, 3, 0.14)", border: "#dfbfc3" },
+      light: { accent: "#c1121f", bg: "#faf2f2", sidebar: "#f1e1e2", surface: "#ffffff", glow2: "rgba(234, 154, 0, 0.13)", border: "#ddb9bd" },
     },
     emerald: {
       nameKey: "theme_emerald_name", descKey: "theme_emerald_desc",
       dark:  { accent: "#10b981", bg: "#0f1513", sidebar: "#151d1a", surface: "#1b2622", glow2: "rgba(52, 211, 153, 0.10)", border: "#254036" },
-      light: { accent: "#059669", bg: "#f2faf6", sidebar: "#e5f3ec", surface: "#ffffff", glow2: "rgba(16, 185, 129, 0.12)", border: "#bcdccf" },
+      light: { accent: "#047857", bg: "#eff8f3", sidebar: "#e0f0e7", surface: "#ffffff", glow2: "rgba(4, 120, 87, 0.11)", border: "#b5d8c8" },
     },
   };
 

@@ -212,6 +212,7 @@ def load_settings():
                 "custom_themes": custom_themes,
                 "reduced_motion": data.get("reduced_motion", False) is True,
                 "low_end_mode": low_end_mode,
+                "auto_update": data.get("auto_update", True) is not False,
                 "ui_scale": ui_scale,
                 "window_state": window_state,
             }

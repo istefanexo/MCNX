@@ -857,7 +857,7 @@ class McnxApi:
             st["lang"] = value
         elif key == "memory_gb":
             st["memory_gb"] = max(2, min(int(mcnx_core._total_ram_gb()), int(value)))
-        elif key in ("close_on_launch", "allow_pre", "vanilla_mode", "fullscreen", "reduced_motion", "low_end_mode"):
+        elif key in ("close_on_launch", "allow_pre", "vanilla_mode", "fullscreen", "reduced_motion", "low_end_mode", "auto_update"):
             st[key] = bool(value)
         elif key == "jvm_profile" and value in ("auto", "zgc", "g1gc", "none"):
             st["jvm_profile"] = value
